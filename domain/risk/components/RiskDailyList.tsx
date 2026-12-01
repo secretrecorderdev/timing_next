@@ -28,7 +28,7 @@ export function RiskDailyList({ items, isLoading, isError }: RiskDailyListProps)
         {getRiskDailySummary(items).map((group) => (
           <article key={group.signal} className={`rounded-xl border px-4 py-3 ${getRiskDailySignal(group.signal).className}`}>
             <h3 className="mb-2 text-sm font-semibold">
-              {group.signal === 10 ? "매수 추천" : group.signal === 20 ? "매수/매도 혼합" : "매도 추천"}
+              {getRiskDailySignal(group.signal).buttonLabel}
             </h3>
             {([["매수", group.buy], ["대주매도", group.short]] as const).map(([label, side]) => (
               <div key={label} className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-gray-700 sm:text-sm">
@@ -60,7 +60,7 @@ export function RiskDailyList({ items, isLoading, isError }: RiskDailyListProps)
                   {item.kospiCloseValue == null ? "-" : item.kospiCloseValue.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
                 <td className="px-2 py-3 text-right">
-                  <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${signal.className}`}>
+                  <span title={signal.description} aria-description={signal.description} className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${signal.className}`}>
                     {signal.label}
                   </span>
                 </td>

@@ -5,13 +5,15 @@ import { getRiskDailySummary } from "./riskDailySummary.ts";
 const row = { timingDate: 202611239999, risk10Score: 50, risk10Signal: 10, kospiCloseValue: 4000, buyBenefit: 12, shortBenefit: -6, buyCount: 3, shortCount: 2 };
 
 test("신호별로 이익과 실제 진입 건수를 합산하고 일별 평균이 아닌 건당 수익을 계산한다", () => {
-  const items = [row, { ...row, buyBenefit: -2, shortBenefit: 9, buyCount: 1, shortCount: 1 }, { ...row, risk10Signal: 20 }, { ...row, risk10Signal: 30 }];
+  const items = [row, { ...row, buyBenefit: -2, shortBenefit: 9, buyCount: 1, shortCount: 1 }, { ...row, risk10Signal: 20 }, { ...row, risk10Signal: 30 }, { ...row, risk10Signal: 40 }];
   const result = getRiskDailySummary(items);
-  assert.deepEqual(result.map((group) => group.signal), [10, 20, 30]);
+  assert.deepEqual(result.map((group) => group.signal), [10, 20, 30, 40]);
   assert.deepEqual(result[0].buy, { totalBenefit: 10, count: 4, averageBenefit: 2.5 });
   assert.deepEqual(result[0].short, { totalBenefit: 3, count: 3, averageBenefit: 1 });
   assert.deepEqual(result[1].buy, { totalBenefit: 12, count: 3, averageBenefit: 4 });
   assert.deepEqual(result[2].short, { totalBenefit: -6, count: 2, averageBenefit: -3 });
+  assert.deepEqual(result[3].buy, { totalBenefit: 12, count: 3, averageBenefit: 4 });
+  assert.deepEqual(result[3].short, { totalBenefit: -6, count: 2, averageBenefit: -3 });
   assert.equal(items[0].buyBenefit, 12);
 });
 

@@ -18,7 +18,9 @@ for (const [signal, label, color] of [
   [10, "매수 추천", "red"],
   [20, "매수/매도 혼합", "amber"],
   [30, "매도 추천", "blue"],
+  [40, "과매도", "orange"],
   [null, "매매 신호", "slate"],
+  [99, "매매 신호", "slate"],
 ]) {
 test(`최신 신호 ${signal}의 진입 버튼은 ${label} 문구와 ${color} 색상을 표시한다`, () => {
   let listProps;
@@ -47,6 +49,12 @@ test(`최신 신호 ${signal}의 진입 버튼은 ${label} 문구와 ${color} �
   const html = renderToStaticMarkup(createElement(context.exports.default, { today: "2026-11-24" }));
   assert.ok(html.includes(`>${label}</button>`), html);
   assert.ok(html.includes(`text-${color}-700`), html);
+  if (signal === 40) {
+    assert.ok(html.includes("반등 가능성"), html);
+    assert.ok(html.includes("추가 하락 위험"), html);
+    assert.ok(html.includes("매수 신호가 아닙니다"), html);
+    assert.ok(!html.includes(">매수 추천</button>"), html);
+  }
   assert.ok(!html.includes(">위험도</button>"), html);
   assert.ok(html.includes("일별 위험도 목록"), html);
   assert.ok(!html.includes("현재"), html);

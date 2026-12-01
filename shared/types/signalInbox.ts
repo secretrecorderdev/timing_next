@@ -1,4 +1,4 @@
-export type SignalInboxTone = "default" | "success" | "warning" | "danger" | "info";
+export type SignalInboxTone = "default" | "success" | "warning" | "danger" | "info" | "short";
 
 export interface SignalInboxItem {
   id: string;

@@ -10,6 +10,7 @@ const toneClassNameMap = {
   warning: "border-amber-200 bg-amber-50 text-amber-800",
   danger: "border-red-200 bg-red-50 text-red-800",
   info: "border-cyan-200 bg-cyan-50 text-cyan-800",
+  short: "border-purple-200 bg-purple-50 text-purple-800",
 } as const;
 
 export default function SignalInboxModal() {

@@ -26,6 +26,20 @@ const context = {
 vm.runInNewContext(outputText, context);
 const { TradeDetailModal } = context.exports;
 
+for (const buyState of [1, 11]) {
+  test(`진행 중 유형 ${buyState}의 기준 시각과 기준 가격을 표시한다`, () => {
+    const html = renderToStaticMarkup(TradeDetailModal({
+      open: true, onClose() {},
+      item: { buyState, code: "005930", name: "삼성전자", buyPrice: 10000,
+        currentPrice: 12000, holdingDays: 3, profit: 2,
+        buyDateTime: "2026-10-24 09:00", priceDateTime: "2026-10-27 10:30" },
+    }));
+    assert.ok(html.includes("기준 시각: 2026-10-27 10:30"), html);
+    const expectedPrice = 12000;
+    assert.ok(html.includes(`기준 시각 가격: ${expectedPrice.toLocaleString()}원`), html);
+  });
+}
+
 test("청산 완료 상세에 청산 시간과 가격을 표시한다", () => {
   const html = renderToStaticMarkup(TradeDetailModal({
     open: true, onClose() {},
@@ -63,11 +77,14 @@ for (const [buyState, text, color] of [
     const html = renderToStaticMarkup(TradeDetailModal({
       open: true, onClose() {},
       item: { buyState, code: "005930", name: "삼성전자", buyPrice: 10000,
-        currentPrice: 12000, holdingDays: 3, profit: 2, buyDateTime: "2026-10-24" },
+        currentPrice: 12000, holdingDays: 3, profit: 2, buyDateTime: "2026-10-24",
+        buyRiskLevelKr: "위험도 테스트 값" },
     }));
     assert.ok(html.includes(text), html);
     assert.ok(html.includes(color), html);
     assert.ok(!html.includes("미확정"), html);
+    assert.ok(!html.includes("매수 시 위험도"), html);
+    assert.ok(!html.includes("위험도 테스트 값"), html);
   });
 }
 

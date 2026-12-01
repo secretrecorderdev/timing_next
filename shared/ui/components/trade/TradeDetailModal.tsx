@@ -64,6 +64,7 @@ export function TradeDetailModal({ open, item, onClose }: TradeDetailModalProps)
   if (!item) return null;
 
   const isBuyState = item.buyState === 1;
+  const isShortSellState = item.buyState === 11;
   const isShortCovered = item.buyState === 12;
   const isCoverSignal = item.buyState === 13;
   const isShortTrade = item.buyState === 11 || item.buyState === 12 || item.buyState === 13;
@@ -73,7 +74,7 @@ export function TradeDetailModal({ open, item, onClose }: TradeDetailModalProps)
   const detailItems = [
     { label: isShortTrade ? "대주매도 시간" : "매수 시간", value: item.buyDateTime && item.buyDateTime !== "-" ? item.buyDateTime : "" },
     { label: isShortTrade ? "대주매도 가격" : "매수 가격", value: formatWon(item.buyPrice) },
-    ...(isBuyState
+    ...(isBuyState || isShortSellState
       ? [
           { label: "기준 시각", value: item.priceDateTime ?? "" },
           { label: "기준 시각 가격", value: formatWon(item.currentPrice) },
@@ -87,7 +88,6 @@ export function TradeDetailModal({ open, item, onClose }: TradeDetailModalProps)
       : []),
     { label: "보유 기간", value: `${item.holdingDays.toLocaleString()}일` },
     { label: "수익률", value: formatSignedPercent(item.profit) },
-    { label: "매수 시 위험도", value: item.buyRiskLevelKr ?? "-" },
   ];
 
   return (

@@ -32,6 +32,16 @@ test("신호별 수익 요약은 숨기고 일별 목록만 표시한다", () =>
   for (const text of ["신호별 수익 요약", "매수 추천", "매수/매도 혼합", "매도 추천", "이익 합", "건당 수익률", "조회된 전체 날짜 기준"]) assert.ok(!summary.includes(text), html);
 });
 
+test("과매도는 점수를 재판정하지 않고 주황색 라벨과 반등·추가 하락 위험 설명으로 표시한다", () => {
+  const html = render({ items: [{ ...items[0], risk10Score: 0.1, risk10Signal: 40 }] });
+  assert.ok(html.includes(">과매도</span>"), html);
+  for (const text of ["border-orange-200", "bg-orange-50", "text-orange-700", "반등 가능성", "추가 하락 위험", "매수 신호가 아닙니다"]) {
+    assert.ok(html.includes(text), html);
+  }
+  assert.ok(!html.includes(">매수</span>"), html);
+  assert.ok(!html.includes("신호별 수익 요약"), html);
+});
+
 test("로딩·오류·빈 목록을 구분하고 오류 시 기존 데이터를 표시하지 않는다", () => {
   assert.ok(render({ items: [], isLoading: true }).includes("불러오는 중"));
   const error = render({ items, isError: true });

@@ -17,8 +17,8 @@ test("일별 위험도 응답을 최신 날짜순으로 정렬하며 원본을 �
   assert.equal(formatRiskDailyDate(result[1].timingDate), "2026-11-20");
 });
 
-test("매수·혼합·매도는 빨강·노랑·파랑으로 구분한다", () => {
-  for (const [signal, label, color] of [[10, "매수", "red"], [20, "혼합", "amber"], [30, "매도", "blue"]]) {
+test("매수·혼합·매도·과매도는 빨강·노랑·파랑·주황으로 구분한다", () => {
+  for (const [signal, label, color] of [[10, "매수", "red"], [20, "혼합", "amber"], [30, "매도", "blue"], [40, "과매도", "orange"]]) {
     assert.equal(getRiskDailySignal(signal).label, label);
     assert.ok(getRiskDailySignal(signal).className.includes(`text-${color}-700`));
   }

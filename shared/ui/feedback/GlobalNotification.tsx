@@ -9,6 +9,7 @@ const toneClassNameMap: Record<NotificationTone, string> = {
   warning: "border-amber-200 bg-amber-50 text-amber-900",
   danger: "border-red-200 bg-red-50 text-red-900",
   info: "border-blue-200 bg-blue-50 text-blue-900",
+  short: "border-purple-200 bg-purple-50 text-purple-900",
 };
 
 export default function GlobalNotification() {

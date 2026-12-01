@@ -1,4 +1,4 @@
-import type { RiskDailyItem } from "./riskDaily";
+import type { RiskDailyItem, RiskDailySignalValue } from "./riskDaily";
 
 export interface RiskDailySideSummary {
   totalBenefit: number | null;
@@ -14,7 +14,8 @@ function addBenefit(summary: RiskDailySideSummary, benefit: number | null, count
 }
 
 export function getRiskDailySummary(items: RiskDailyItem[]) {
-  const groups = [10, 20, 30].map((signal) => ({
+  const signals: RiskDailySignalValue[] = [10, 20, 30, 40];
+  const groups = signals.map((signal) => ({
     signal,
     buy: { totalBenefit: null, count: 0, averageBenefit: null } as RiskDailySideSummary,
     short: { totalBenefit: null, count: 0, averageBenefit: null } as RiskDailySideSummary,

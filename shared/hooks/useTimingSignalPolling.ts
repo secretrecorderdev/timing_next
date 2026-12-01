@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchTimingList } from "@/domain/timing/api/timingApi";
 import type { TimingListItem } from "@/domain/timing/types/timing";
+import type { SignalInboxTone } from "@/shared/types/signalInbox";
 import { playNotificationSound } from "@/shared/lib/notificationSound";
 import { useNotificationStore } from "@/shared/store/useNotificationStore";
 import { useSignalInboxStore } from "@/shared/store/useSignalInboxStore";
@@ -18,11 +19,18 @@ function getSignalLabel(item: TimingListItem) {
     return "매도";
   }
 
+  if (buyState === 11) return "대주매도";
+  if (buyState === 12) return "대주매도(청산됨)";
+  if (buyState === 13) return "대주청산";
+
   return "매수";
 }
 
-function getSignalTone(item: TimingListItem) {
+function getSignalTone(item: TimingListItem): SignalInboxTone {
   const buyState = Number(item.buyState ?? 0);
+  if (buyState === 11) return "short";
+  if (buyState === 12) return "default";
+  if (buyState === 13) return "success";
   return buyState === 3 ? "info" : "danger";
 }
 
@@ -37,7 +45,7 @@ function formatTimingDate(value?: string | null) {
 function resolveSignalPrice(item: TimingListItem) {
   const buyState = Number(item.buyState ?? 0);
 
-  if (buyState === 3) {
+  if (buyState === 3 || buyState === 13) {
     return item.sellPrice ?? item.currentPrice ?? item.buyPrice ?? null;
   }
 

@@ -31,10 +31,7 @@ export default function TimingPageClient({ today }: { today: string }) {
   const refetchDailyRisk = dailyRiskQuery.refetch;
   const latestRiskSignal = dailyRiskQuery.data?.[0]?.risk10Signal ?? null;
   const riskButtonStyle = getRiskDailySignal(latestRiskSignal);
-  const riskButtonLabel = latestRiskSignal === 10 ? "매수 추천"
-    : latestRiskSignal === 20 ? "매수/매도 혼합"
-    : latestRiskSignal === 30 ? "매도 추천"
-    : "매매 신호";
+  const riskButtonLabel = riskButtonStyle.buttonLabel;
   const [selectedTradeItem, setSelectedTradeItem] = useState<TradeItem | null>(null);
 
   useEffect(() => {
@@ -319,10 +316,15 @@ export default function TimingPageClient({ today }: { today: string }) {
         <button
           type="button"
           onClick={() => setIsRiskHistoryModalOpen(true)}
+          title={riskButtonStyle.description}
+          aria-describedby={riskButtonStyle.description ? "market-risk-signal-description" : undefined}
           className={`inline-flex cursor-pointer items-center rounded-full border px-3 py-1 text-xs font-semibold transition hover:opacity-85 ${riskButtonStyle.className}`}
         >
           {riskButtonLabel}
         </button>
+        {riskButtonStyle.description && (
+          <span id="market-risk-signal-description" className="sr-only">{riskButtonStyle.description}</span>
+        )}
       </div>
       <TradeList
         key={`${startDate}-${endDate}-${tradeTypeFilter}`}
