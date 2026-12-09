@@ -25,12 +25,11 @@ function loginAsGuestOnce(deviceId: string, platform: "WEB" | "ANDROID") {
 }
 
 export default function GuestAuthBootstrap() {
-  const hydrated = useAuthStore((state) => state.hydrated);
-  const user = useAuthStore((state) => state.user);
+  const status = useAuthStore((state) => state.status);
   const setGuestSession = useGuestStore((state) => state.setGuestSession);
 
   useEffect(() => {
-    if (!hydrated || user) {
+    if (status !== "anonymous") {
       return;
     }
 
@@ -44,7 +43,7 @@ export default function GuestAuthBootstrap() {
       .catch((error) => {
         console.error("[guestAuth] guest login failed", error);
       });
-  }, [hydrated, setGuestSession, user]);
+  }, [status, setGuestSession]);
 
   return null;
 }

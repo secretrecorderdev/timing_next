@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { TradeList } from "@/shared/ui/components/trade/TradeList";
 import { TradeDetailModal } from "@/shared/ui/components/trade/TradeDetailModal";
 import type { TradeItem } from "@/shared/ui/components/trade/trade.types";
@@ -11,7 +11,7 @@ import CommonDetailGrid from "@/shared/ui/components/common/CommonDetailGrid";
 import { formatDateInputValue, getRangeSummaryLabel, MIN_TIMING_DATE, toRangeByPreset } from "@/shared/lib/dateRange";
 import { useTimingTradeItems } from "@/domain/timing/hooks/useTimingTradeItems";
 import { useRiskDaily } from "@/domain/risk/hooks/useRiskDaily";
-import { RiskDailyList } from "@/domain/risk/components/RiskDailyList";
+import { RiskDailyModal } from "@/domain/risk/components/RiskDailyModal";
 import { getRiskDailySignal } from "@/domain/risk/types/riskDaily";
 import { usePageRefreshStore } from "@/shared/store/usePageRefreshStore";
 import { useTradeViewStore } from "@/shared/store/useTradeViewStore";
@@ -27,6 +27,7 @@ export default function TimingPageClient({ today }: { today: string }) {
   const tradeTypeFilter = useTradeViewStore((state) => state.tradeTypeFilter);
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
   const [isRiskHistoryModalOpen, setIsRiskHistoryModalOpen] = useState(false);
+  const closeRiskHistoryModal = useCallback(() => setIsRiskHistoryModalOpen(false), []);
   const dailyRiskQuery = useRiskDaily();
   const refetchDailyRisk = dailyRiskQuery.refetch;
   const latestRiskSignal = dailyRiskQuery.data?.[0]?.risk10Signal ?? null;
@@ -296,21 +297,13 @@ export default function TimingPageClient({ today }: { today: string }) {
           </div>}
         </div>
       </CommonModal>
-      <CommonModal
+      <RiskDailyModal
         open={isRiskHistoryModalOpen}
-        title="위험도"
-        hideCancelButton
-        onConfirm={() => setIsRiskHistoryModalOpen(false)}
-        onCancel={() => setIsRiskHistoryModalOpen(false)}
-        panelClassName="max-w-2xl min-w-[50vw]"
-        contentClassName="max-h-[60dvh] overflow-y-auto px-4 py-4 sm:px-6"
-      >
-        <RiskDailyList
-          items={dailyRiskQuery.data ?? []}
-          isLoading={dailyRiskQuery.isLoading}
-          isError={dailyRiskQuery.isError}
-        />
-      </CommonModal>
+        onClose={closeRiskHistoryModal}
+        items={dailyRiskQuery.data ?? []}
+        isLoading={dailyRiskQuery.isLoading}
+        isError={dailyRiskQuery.isError}
+      />
       <div className="mb-3 ml-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-700 sm:ml-2">
         <span>총 {filteredItems.length.toLocaleString()}개</span>
         <button

@@ -1,0 +1,9 @@
+{
+    "i18n-ally.dirStructure": "file",
+    "i18n-ally.displayLanguage": "ko",
+    "i18n-ally.localesPaths": [
+        "domain/language",
+        "shared/i18n",
+        "app/[locale]/language"
+    ]
+}

@@ -66,3 +66,26 @@ test("rejects failed native responses", async () => {
 
   await assert.rejects(requestPromise, /invalid_params/);
 });
+
+test("Google login matches its own reply and permits an interactive wait", async () => {
+  const transport = new FakeTransport();
+  const bridge = createTimingAndroidBridgeClient(transport, 5);
+  const result = bridge.signInWithGoogle();
+  const request = JSON.parse(transport.sent[0]);
+  assert.equal(request.method, "signInWithGoogle");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  transport.respond({ id: "unrelated", ok: true, result: { idToken: "wrong" } });
+  transport.respond({ id: request.id, ok: true, result: { idToken: "test-id-token" } });
+  assert.equal(await result, "test-id-token");
+});
+
+test("Google login distinguishes user cancellation and rejects malformed results", async () => {
+  const transport = new FakeTransport();
+  const bridge = createTimingAndroidBridgeClient(transport);
+  const cancelled = bridge.signInWithGoogle();
+  transport.respond({ id: JSON.parse(transport.sent[0]).id, ok: false, error: "google_sign_in_cancelled" });
+  await assert.rejects(cancelled, { code: "google_sign_in_cancelled" });
+  const malformed = bridge.signInWithGoogle();
+  transport.respond({ id: JSON.parse(transport.sent[1]).id, ok: true, result: { idToken: " " } });
+  await assert.rejects(malformed, { code: "google_sign_in_invalid_result" });
+});

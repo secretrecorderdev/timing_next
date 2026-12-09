@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Script from "next/script";
+import { useTranslation } from "react-i18next";
 import { useToastStore } from "@/shared/store/useToastStore";
-import { Button } from "@/shared/ui/primitives/button/Button";
 import { Text } from "@/shared/ui/primitives/text/Text";
 
 interface GoogleLoginButtonProps {
@@ -22,6 +22,7 @@ export default function GoogleLoginButton({
   const initializedRef = useRef(false);
   const { showToast } = useToastStore();
   const [scriptLoaded, setScriptLoaded] = useState(false);
+  const { t } = useTranslation(undefined, { lng: locale });
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const buttonLocale = useMemo(() => (locale === "ko" ? "ko" : "en"), [locale]);
@@ -62,7 +63,7 @@ export default function GoogleLoginButton({
       size: "large",
       text: "signin_with",
       shape: "rectangular",
-      width: 320,
+      width: 272,
       locale: buttonLocale,
     });
   }, [buttonLocale, clientId, onCredential, scriptLoaded, showToast]);
@@ -83,15 +84,15 @@ export default function GoogleLoginButton({
         id={GOOGLE_SCRIPT_ID}
         src="https://accounts.google.com/gsi/client"
         strategy="afterInteractive"
-        onLoad={() => setScriptLoaded(true)}
+        onReady={() => setScriptLoaded(true)}
       />
 
-      <div className="space-y-3">
-        <div id={buttonId} ref={buttonRef} className="min-h-[44px]" />
+      <div className="relative min-h-11">
+        <div id={buttonId} ref={buttonRef} className="flex min-h-11 justify-center" />
         {!scriptLoaded ? (
-          <Button disabled className="w-full max-w-[320px] justify-center">
-            구글 로그인 불러오는 중...
-          </Button>
+          <p role="status" className="absolute inset-x-0 top-0 grid h-10 place-items-center rounded border border-slate-200 bg-slate-50 text-sm text-slate-600">
+            {t("auth.login.googleLoading")}
+          </p>
         ) : null}
       </div>
     </>

@@ -4,9 +4,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import axios from "axios";
+import { Button } from "antd";
 import { usePathname } from "next/navigation";
 import { MdRefresh, MdTrendingDown, MdTrendingUp, MdViewAgenda, MdViewCompact, MdViewList } from "react-icons/md";
-import { getAuthMe } from "@/domain/auth/api/authApi";
+import { logoutWebSession, restoreWebSession } from "@/domain/auth/services/webAuthSession";
+import { isUnauthorized, refreshAccessToken } from "@/shared/api/axiosRequest";
 import {
   detectNotificationRuntime,
   type NotificationRuntime,
@@ -52,11 +54,9 @@ export function Header({
   const soundEnabled = useNotificationStore((state) => state.soundEnabled);
   const setSoundEnabled = useNotificationStore((state) => state.setSoundEnabled);
   const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
-  const hydrated = useAuthStore((state) => state.hydrated);
-  const logout = useAuthStore((state) => state.logout);
+  const authStatus = useAuthStore((state) => state.status);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
-  const [isTestingAuth, setIsTestingAuth] = useState(false);
+  const [isTestingRefresh, setIsTestingRefresh] = useState(false);
   const [notificationModalRuntime, setNotificationModalRuntime] = useState<
     Exclude<NotificationRuntime, "ANDROID_APP"> | null
   >(null);
@@ -69,26 +69,21 @@ export function Header({
     });
 
 
-  const handleAuthTest = async () => {
-    if (!token?.accessToken || isTestingAuth) {
-      showToast("테스트할 access token이 없습니다.");
-      return;
-    }
+  const handleRefreshTest = async () => {
+    if (isTestingRefresh) return;
+    const session = useAuthStore.getState();
 
     try {
-      setIsTestingAuth(true);
-      const result = await getAuthMe(token.accessToken);
-      console.log("[jang][header] auth test success", result);
-      showToast(`인증 테스트 성공: userId ${result.userId}`);
+      setIsTestingRefresh(true);
+      await refreshAccessToken();
+      showToast("토큰 갱신 성공");
     } catch (error) {
+      const current = useAuthStore.getState();
+      if (isUnauthorized(error) && current.sessionVersion === session.sessionVersion) current.clearSession();
       const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-      const message = axios.isAxiosError(error)
-        ? error.response?.data?.message ?? `인증 테스트 실패(${status ?? "unknown"})`
-        : "인증 테스트 실패";
-      console.error("[jang][header] auth test failed", { status, error, message });
-      showToast(message);
+      showToast(status ? `토큰 갱신 실패 (HTTP ${status})` : "토큰 갱신 실패");
     } finally {
-      setIsTestingAuth(false);
+      setIsTestingRefresh(false);
     }
   };
 
@@ -179,13 +174,6 @@ export function Header({
 
       <div className="flex w-full flex-wrap items-center justify-between gap-2 text-sm font-semibold sm:w-auto sm:justify-end sm:gap-4">
         <div className="flex items-center gap-2">
-          {/* <button
-            type="button"
-            onClick={() => void handleAuthTest()}
-            className="rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:border-amber-300"
-          >
-            {isTestingAuth ? "인증 테스트중" : "인증 테스트"}
-          </button> */}
           {refreshTarget === "timing" || refreshTarget === "hold" || /^\/(ko|en)\/item\/[^/]+\/?$/.test(pathname) ? (
             <button
               type="button"
@@ -249,18 +237,21 @@ export function Header({
           ) : null}
         </div>
         <div className="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700">
-          {!hydrated ? (
+          {authStatus === "checking" ? (
             <span className="text-xs text-gray-400">로그인 확인중...</span>
-          ) : user ? (
+          ) : authStatus === "signingOut" ? (
+            <span className="text-xs text-gray-400">로그아웃 중...</span>
+          ) : authStatus === "unavailable" ? (
+            <Button size="small" onClick={() => void restoreWebSession()}>로그인 확인 재시도</Button>
+          ) : authStatus === "authenticated" ? (
             <>
               <span className="max-w-[160px] truncate text-sm text-gray-700">
-                {user.nickName || "사용"}님
+                {user?.nickName ? `${user.nickName}님` : "로그인됨"}
               </span>
               <span className="text-gray-300">|</span>
               <button
                 type="button"
                 onClick={() => setLogoutModalOpen(true)}
-                className="hover:underline"
               >
                 로그아웃
               </button>
@@ -269,6 +260,11 @@ export function Header({
             <Link href={`${localePrefix}/login`} className="hover:underline">
               로그인
             </Link>
+          )}
+          {process.env.NODE_ENV === "development" && authStatus === "authenticated" && (
+            <Button size="small" loading={isTestingRefresh} onClick={() => void handleRefreshTest()}>
+              refresh
+            </Button>
           )}
         </div>
       </div>
@@ -286,9 +282,10 @@ export function Header({
         cancelText="취소"
         onCancel={() => setLogoutModalOpen(false)}
         onConfirm={() => {
-          logout();
           setLogoutModalOpen(false);
-          showToast("로그아웃 되었습니다.");
+          void logoutWebSession().then((revoked) => {
+            showToast(revoked ? "로그아웃 되었습니다." : "이 브라우저에서 로그아웃했습니다. 서버 세션은 종료하지 못했습니다.");
+          });
         }}
       >
         <Text size="sm" color="muted">

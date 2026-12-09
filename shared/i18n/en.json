@@ -2,5 +2,20 @@
   "greeting": "Hello",
   "button": {
     "submit": "Submit"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in to Timing",
+      "description": "Use your Google account to continue.",
+      "signingIn": "Signing in…",
+      "redirecting": "Opening Timing…",
+      "googleLoading": "Loading Google sign-in…",
+      "retrySession": "Retry session check",
+      "nativeSignIn": "Sign in with Google",
+      "nativeUpdateRequired": "Update the Timing app to sign in with Google.",
+      "nativeNotConfigured": "Google sign-in is not configured for this app build.",
+      "nativeBusy": "Google sign-in is already in progress.",
+      "nativeFailed": "Google sign-in failed. Please try again."
+    }
   }
 }

@@ -10,10 +10,6 @@ export interface GoogleLoginRequest {
   idToken: string;
 }
 
-export interface RefreshTokenRequest {
-  refreshToken: string;
-}
-
 export interface AuthUser {
   userId: number;
   userUuid: string;
@@ -25,7 +21,6 @@ export interface AuthUser {
 
 export interface AuthToken {
   accessToken: string;
-  refreshToken?: string;
   tokenType: string;
   expiresIn: number;
   refreshTokenExpiresIn: number;
@@ -88,47 +83,18 @@ export async function loginWithGoogle(request: GoogleLoginRequest): Promise<Goog
   return response.data;
 }
 
-export async function refreshAuthToken(request: RefreshTokenRequest): Promise<{ token: AuthToken }> {
-  console.log("[jang][authApi] POST /auth/refresh request", {
-    hasRefreshToken: Boolean(request.refreshToken),
-    refreshTokenLength: request.refreshToken?.length ?? 0,
-  });
-
-  const response = await apiRequest<ApiResponse<{ token: AuthToken }>, RefreshTokenRequest>("/auth/refresh", {
-    method: "POST",
-    body: request,
-  });
-
-  console.log("[jang][authApi] POST /auth/refresh response", {
-    code: response.code,
-    hasAccessToken: Boolean(response.data?.token?.accessToken),
-    expiresIn: response.data?.token?.expiresIn,
-    refreshTokenExpiresIn: response.data?.token?.refreshTokenExpiresIn,
-  });
-
-  return response.data;
-}
-
-export async function getAuthMe(accessToken: string): Promise<AuthenticatedUserResponse> {
-  console.log("[jang][authApi] GET /auth/me request", {
-    hasAccessToken: Boolean(accessToken),
-    accessTokenLength: accessToken?.length ?? 0,
-  });
-
+export async function getAuthMe(): Promise<AuthenticatedUserResponse> {
   const response = await apiRequest<ApiResponse<AuthenticatedUserResponse>>("/auth/me", {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    skipAuthRefresh: true,
+    timeout: 10_000,
   });
-
-  console.log("[jang][authApi] GET /auth/me response", {
-    code: response.code,
-    userId: response.data?.userId,
-    authType: response.data?.authType,
-  });
-
-  return response.data;
+  const identity = response.data;
+  if (response.code !== "SUCCESS" || !Number.isSafeInteger(identity?.userId)
+    || typeof identity.userUuid !== "string" || typeof identity.provider !== "string") {
+    throw new Error("Invalid user verification response");
+  }
+  return identity;
 }
 
 export async function loginAsGuest(request: GuestLoginRequest): Promise<GuestLoginResult> {

@@ -5,6 +5,7 @@ export interface TimingAndroidTransport {
 
 export interface TimingAndroidBridgeClient {
   getPlatform(): Promise<"ANDROID">;
+  signInWithGoogle(): Promise<string>;
   getNotificationEnabled(): Promise<boolean>;
   setNotificationEnabled(enabled: boolean): Promise<void>;
   finishApp(): void;
@@ -12,6 +13,7 @@ export interface TimingAndroidBridgeClient {
 
 type BridgeMethod =
   | "getPlatform"
+  | "signInWithGoogle"
   | "getNotificationEnabled"
   | "setNotificationEnabled"
   | "finishApp";
@@ -30,6 +32,16 @@ interface PendingRequest {
 }
 
 const DEFAULT_TIMEOUT_MILLIS = 5_000;
+const GOOGLE_SIGN_IN_TIMEOUT_MILLIS = 5 * 60_000;
+
+export class TimingAndroidBridgeError extends Error {
+  readonly code: string;
+
+  constructor(code: string) {
+    super(`TimingAndroid bridge error: ${code}`);
+    this.code = code;
+  }
+}
 let requestSequence = 0;
 let cachedTransport: TimingAndroidTransport | undefined;
 let cachedClient: TimingAndroidBridgeClient | undefined;
@@ -73,7 +85,7 @@ export function createTimingAndroidBridgeClient(
     if (response.ok) {
       request.resolve(response.result);
     } else {
-      request.reject(new Error(`TimingAndroid bridge error: ${response.error ?? "unknown_error"}`));
+      request.reject(new TimingAndroidBridgeError(response.error ?? "unknown_error"));
     }
   });
 
@@ -84,7 +96,7 @@ export function createTimingAndroidBridgeClient(
       const timeout = setTimeout(() => {
         pending.delete(id);
         reject(new Error(`TimingAndroid bridge timed out: ${method}`));
-      }, timeoutMillis);
+      }, method === "signInWithGoogle" ? GOOGLE_SIGN_IN_TIMEOUT_MILLIS : timeoutMillis);
 
       pending.set(id, {
         resolve: (value) => resolve(value as T),
@@ -104,6 +116,13 @@ export function createTimingAndroidBridgeClient(
 
   return {
     getPlatform: () => request<"ANDROID">("getPlatform"),
+    signInWithGoogle: async () => {
+      const result = await request<{ idToken?: unknown } | null>("signInWithGoogle");
+      if (typeof result?.idToken !== "string" || !result.idToken.trim()) {
+        throw new TimingAndroidBridgeError("google_sign_in_invalid_result");
+      }
+      return result.idToken;
+    },
     getNotificationEnabled: () => request<boolean>("getNotificationEnabled"),
     setNotificationEnabled: (enabled) =>
       request<null>("setNotificationEnabled", { enabled }).then(() => undefined),

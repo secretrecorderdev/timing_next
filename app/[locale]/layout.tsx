@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { AntdRegistry } from "@ant-design/nextjs-registry";
 
 import "@/app/globals.css";
 import { LanguageProvider } from "@/shared/context/LanguageContext";
 import { QueryProvider } from "@/shared/providers/QueryProvider";
+import { TimingAntdProvider } from "@/shared/providers/TimingAntdProvider";
 import { baseMetadata } from "@/shared/lib/metadata";
 import NavBar from "@/shared/ui/layout/NavBar";
 import AndroidBackNavigation from "@/shared/ui/layout/AndroidBackNavigation";
@@ -13,6 +15,7 @@ import GlobalNotification from "@/shared/ui/feedback/GlobalNotification";
 import SignalInboxModal from "@/shared/ui/feedback/SignalInboxModal";
 import { TimingTradeItemsBootstrap } from "@/shared/bootstrap/TimingTradeItemsBootstrap";
 import GuestAccessBootstrap from "@/shared/bootstrap/GuestAccessBootstrap";
+import WebAuthBootstrap from "@/shared/bootstrap/WebAuthBootstrap";
 import { UiPreferencesBootstrap } from "@/shared/bootstrap/UiPreferencesBootstrap";
 
 // import { TabItem } from "@/ui/components/HorizontalTab/HorizontalTab.types";
@@ -33,24 +36,29 @@ export default async function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
       <body className="mx-auto min-h-screen max-w-screen-lg overflow-x-hidden px-3 pb-20 antialiased sm:px-4 sm:pb-24">
-        <QueryProvider>
-          <UiPreferencesBootstrap />
-          <GlobalLoading />
-          <GlobalToast />
-          <GlobalNotification />
-          <SignalInboxModal />
-          <LanguageProvider>
-            <TimingTradeItemsBootstrap />
-            <GuestAccessBootstrap />
-            <AndroidBackNavigation />
-            <AndroidNotificationControls />
-            <NavBar />
-            {/* <HorizontalTab
-              tabs={tabs}
-            /> */}
-            {children}
-          </LanguageProvider>
-        </QueryProvider>
+        <AntdRegistry>
+          <TimingAntdProvider locale={locale}>
+            <QueryProvider>
+              <UiPreferencesBootstrap />
+              <GlobalLoading />
+              <GlobalToast />
+              <GlobalNotification />
+              <SignalInboxModal />
+              <LanguageProvider>
+                <TimingTradeItemsBootstrap />
+                <WebAuthBootstrap />
+                <GuestAccessBootstrap />
+                <AndroidBackNavigation />
+                <AndroidNotificationControls />
+                <NavBar />
+                {/* <HorizontalTab
+                  tabs={tabs}
+                /> */}
+                {children}
+              </LanguageProvider>
+            </QueryProvider>
+          </TimingAntdProvider>
+        </AntdRegistry>
       </body>
     </html>
   );

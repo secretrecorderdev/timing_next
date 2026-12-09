@@ -2,72 +2,104 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { AuthToken, AuthUser } from "@/domain/auth/api/authApi";
+import type { AuthenticatedUserResponse, AuthToken, AuthUser } from "@/domain/auth/api/authApi";
 
 interface LoginMeta {
   newUser: boolean;
   newConnection: boolean;
 }
 
-interface AuthState {
-  user: AuthUser | null;
+type SessionUser = Pick<AuthUser, "userId" | "userUuid" | "provider"> & Partial<AuthUser>;
+type AuthStatus = "checking" | "authenticated" | "anonymous" | "unavailable" | "signingOut";
+type ProfileCache = { user: SessionUser | null; loginMeta: LoginMeta | null };
+const storageKey = "timing-auth";
+const signedOutKey = "timing-auth-signed-out";
+let locallySignedOut = false;
+
+export function isSessionRestoreSuppressed() {
+  if (typeof window === "undefined") return false;
+  try {
+    return locallySignedOut || window.localStorage.getItem(signedOutKey) === "1";
+  } catch {
+    return locallySignedOut;
+  }
+}
+
+function setSignedOut(signedOut: boolean) {
+  locallySignedOut = signedOut;
+  if (typeof window === "undefined") return;
+  try {
+    if (signedOut) window.localStorage.setItem(signedOutKey, "1");
+    else window.localStorage.removeItem(signedOutKey);
+  } catch {
+    // The in-memory flag still applies when browser storage is unavailable.
+  }
+}
+
+function pickProfile(persisted: unknown): ProfileCache {
+  const profile = persisted as Partial<ProfileCache> | null | undefined;
+  return { user: profile?.user ?? null, loginMeta: profile?.loginMeta ?? null };
+}
+
+interface AuthState extends ProfileCache {
   token: AuthToken | null;
-  loginMeta: LoginMeta | null;
-  hydrated: boolean;
-  setHydrated: (hydrated: boolean) => void;
+  status: AuthStatus;
+  sessionVersion: number;
   setLogin: (user: AuthUser, token: AuthToken, loginMeta: LoginMeta) => void;
+  confirmRestoredUser: (identity: AuthenticatedUserResponse) => void;
   setToken: (token: AuthToken) => void;
-  logout: () => void;
+  setRestoreStatus: (status: "checking" | "unavailable") => void;
+  clearSession: (status?: "anonymous" | "signingOut") => void;
+  beginLogout: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
+  persist<AuthState, [], [], ProfileCache>(
+    (set, get) => ({
       user: null,
       token: null,
       loginMeta: null,
-      hydrated: false,
-      setHydrated: (hydrated) => {
-        console.log("[jang][authStore] setHydrated", { hydrated });
-        set({ hydrated });
-      },
+      status: "checking",
+      sessionVersion: 0,
       setLogin: (user, token, loginMeta) => {
-        console.log("[jang][authStore] setLogin", {
-          userId: user.userId,
-          userUuid: user.userUuid,
-          expiresIn: token.expiresIn,
-          refreshTokenExpiresIn: token.refreshTokenExpiresIn,
-          hasRefreshToken: Boolean(token.refreshToken),
-          newUser: loginMeta.newUser,
-          newConnection: loginMeta.newConnection,
-        });
-        set({ user, token, loginMeta });
+        setSignedOut(false);
+        set((state) => ({ user, token, loginMeta, status: "authenticated", sessionVersion: state.sessionVersion + 1 }));
       },
-      setToken: (token) => {
-        console.log("[jang][authStore] setToken", {
-          expiresIn: token.expiresIn,
-          refreshTokenExpiresIn: token.refreshTokenExpiresIn,
-          hasAccessToken: Boolean(token.accessToken),
-          hasRefreshToken: Boolean(token.refreshToken),
-        });
-        set((state) => ({ ...state, token }));
+      confirmRestoredUser: ({ userId, userUuid, provider }) => set((state) => {
+        const cached = state.user;
+        const matches = cached?.userId === userId && cached?.userUuid === userUuid;
+        return {
+          user: { ...(matches ? cached : undefined), userId, userUuid, provider },
+          loginMeta: matches ? state.loginMeta : null,
+          status: "authenticated",
+        };
+      }),
+      setToken: (token) => set({ token }),
+      setRestoreStatus: (status) => set({ status, token: null }),
+      clearSession: (status = "anonymous") => {
+        set((state) => ({ user: null, token: null, loginMeta: null, status, sessionVersion: state.sessionVersion + 1 }));
+        try {
+          useAuthStore.persist?.clearStorage();
+        } catch {
+          // UI logout does not depend on browser storage availability.
+        }
       },
-      logout: () => {
-        console.log("[jang][authStore] logout");
-        set({ user: null, token: null, loginMeta: null });
+      beginLogout: () => {
+        setSignedOut(true);
+        get().clearSession("signingOut");
       },
     }),
     {
-      name: "timing-auth",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        user: state.user,
-        token: state.token,
-        loginMeta: state.loginMeta,
-      }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
-      },
+      name: storageKey,
+      version: 1,
+      storage: createJSONStorage<ProfileCache>(() => ({
+        getItem: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
+        setItem: (key, value) => { try { localStorage.setItem(key, value); } catch { /* Optional profile cache. */ } },
+        removeItem: (key) => { try { localStorage.removeItem(key); } catch { /* Store may be disabled. */ } },
+      })),
+      partialize: pickProfile,
+      migrate: pickProfile,
+      merge: (persisted, current) => ({ ...current, ...pickProfile(persisted) }),
     }
   )
 );
