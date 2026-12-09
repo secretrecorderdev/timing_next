@@ -248,7 +248,7 @@ export function Header({
             </button>
           ) : null}
         </div>
-        {/* <div className="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700">
+        <div className="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700">
           {!hydrated ? (
             <span className="text-xs text-gray-400">로그인 확인중...</span>
           ) : user ? (
@@ -270,7 +270,7 @@ export function Header({
               로그인
             </Link>
           )}
-        </div> */}
+        </div>
       </div>
 
       <NotificationPlatformModal
