@@ -55,5 +55,5 @@ export function detectNotificationRuntime({
   return "DESKTOP_WEB";
 }
 
-export const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.myfarmus.app";
+export const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.thetiming.the_timing&hl=ko";
 export const APP_STORE_URL = "https://apps.apple.com/kr/app/id6740599324";

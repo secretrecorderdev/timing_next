@@ -36,9 +36,9 @@ export const textColorMap: ColorScheme = {
     disabled: disabledTextClass,
   },
   secondary: {
-    default: "text-blue-500",
-    hover: "hover:text-blue-600",
-    active: "active:text-blue-700",
+    default: "text-slate-500",
+    hover: "hover:text-slate-600",
+    active: "active:text-slate-700",
     disabled: disabledTextClass,
   },
   muted: {
@@ -81,9 +81,9 @@ export const bgColorMap: ColorScheme = {
     disabled: disabledBgClass,
   },
   secondary: {
-    default: "bg-violet-500",
-    hover: "hover:bg-violet-600",
-    active: "active:bg-violet-700",
+    default: "bg-slate-500",
+    hover: "hover:bg-slate-600",
+    active: "active:bg-slate-700",
     disabled: disabledBgClass,
   },
   muted: {
@@ -126,9 +126,9 @@ export const borderColorMap: ColorScheme = {
     disabled: "border-gray-300",
   },
   secondary: {
-    default: "border-blue-500",
-    hover: "hover:border-blue-600",
-    active: "active:border-blue-700",
+    default: "border-slate-500",
+    hover: "hover:border-slate-600",
+    active: "active:border-slate-700",
     disabled: "border-gray-300",
   },
   muted: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TradeList } from "@/shared/ui/components/trade/TradeList";
 import { TradeDetailModal } from "@/shared/ui/components/trade/TradeDetailModal";
 import type { TradeItem } from "@/shared/ui/components/trade/trade.types";
@@ -14,6 +14,7 @@ import { useRiskDaily } from "@/domain/risk/hooks/useRiskDaily";
 import { RiskDailyModal } from "@/domain/risk/components/RiskDailyModal";
 import { getRiskDailySignal } from "@/domain/risk/types/riskDaily";
 import { usePageRefreshStore } from "@/shared/store/usePageRefreshStore";
+import { useLoadingStore } from "@/shared/store/useLoadingStore";
 import { useTradeViewStore } from "@/shared/store/useTradeViewStore";
 import { getFilteredTradeSummary } from "./tradeSummary";
 import { filterTradeItems } from "@/shared/lib/tradeTypeFilter";
@@ -24,6 +25,8 @@ export default function TimingPageClient({ today }: { today: string }) {
   const { items, summary, refetch: refetchTimingItems } = useTimingTradeItems({ startDate, endDate, limit: 500, offset: 0 });
 
   const refreshRevision = usePageRefreshStore((state) => state.timingRevision);
+  const initialRefreshRevision = useRef(refreshRevision);
+  const beginGlobalLoading = useLoadingStore((state) => state.beginGlobalLoading);
   const tradeTypeFilter = useTradeViewStore((state) => state.tradeTypeFilter);
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
   const [isRiskHistoryModalOpen, setIsRiskHistoryModalOpen] = useState(false);
@@ -36,11 +39,13 @@ export default function TimingPageClient({ today }: { today: string }) {
   const [selectedTradeItem, setSelectedTradeItem] = useState<TradeItem | null>(null);
 
   useEffect(() => {
-    if (refreshRevision === 0) {
+    if (refreshRevision === initialRefreshRevision.current) {
       return;
     }
-    void Promise.all([refetchTimingItems(), refetchDailyRisk()]);
-  }, [refetchDailyRisk, refetchTimingItems, refreshRevision]);
+    const stopLoading = beginGlobalLoading();
+    void Promise.allSettled([refetchTimingItems(), refetchDailyRisk()]).finally(stopLoading);
+    return stopLoading;
+  }, [beginGlobalLoading, refetchDailyRisk, refetchTimingItems, refreshRevision]);
 
   // console.log("아이템스", items)
 

@@ -3,6 +3,28 @@
   "button": {
     "submit": "Submit"
   },
+  "notification": {
+    "appShortcut": "Get the app"
+  },
+  "termsConsent": {
+    "title": "Terms and consent",
+    "description": "Review and accept the required terms to continue. Marketing consent is optional.",
+    "agreeAll": "Agree to all (including optional)",
+    "required": "[Required]",
+    "optional": "[Optional]",
+    "view": "View",
+    "viewDocument": "View {{title}}",
+    "close": "Close",
+    "continue": "Agree and continue",
+    "logout": "Sign out",
+    "retry": "Retry",
+    "loading": "Checking the current terms…",
+    "saving": "Saving your choices…",
+    "loadError": "We couldn't load the current terms. Retry or sign out.",
+    "saveError": "We couldn't save your choices. Please try again.",
+    "changed": "The terms have changed. Review and accept the updated documents.",
+    "logoutError": "Signed out of this browser, but we couldn't end the server session."
+  },
   "auth": {
     "login": {
       "title": "Sign in to Timing",

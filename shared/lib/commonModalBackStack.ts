@@ -1,12 +1,13 @@
 type CommonModalBackHandler = () => void;
 
-const backHandlers: CommonModalBackHandler[] = [];
+const backHandlers: { handler: CommonModalBackHandler; keepRegistered: boolean }[] = [];
 
-export function registerCommonModalBackHandler(handler: CommonModalBackHandler) {
-  backHandlers.push(handler);
+export function registerCommonModalBackHandler(handler: CommonModalBackHandler, { keepRegistered = false } = {}) {
+  const entry = { handler, keepRegistered };
+  backHandlers.push(entry);
 
   return () => {
-    const index = backHandlers.lastIndexOf(handler);
+    const index = backHandlers.lastIndexOf(entry);
     if (index >= 0) {
       backHandlers.splice(index, 1);
     }
@@ -14,12 +15,13 @@ export function registerCommonModalBackHandler(handler: CommonModalBackHandler) 
 }
 
 export function closeTopmostCommonModal(): boolean {
-  const handler = backHandlers.pop();
-  if (!handler) {
+  const entry = backHandlers.at(-1);
+  if (!entry) {
     return false;
   }
 
-  handler();
+  if (!entry.keepRegistered) backHandlers.pop();
+  entry.handler();
   return true;
 }
 

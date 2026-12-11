@@ -4,9 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import axios from "axios";
-import { Button } from "antd";
+import { Button, Dropdown, type MenuProps } from "antd";
+import { BellOutlined, EyeInvisibleOutlined, EyeOutlined, FallOutlined, MutedOutlined, ReloadOutlined, RiseOutlined, SoundOutlined, UnorderedListOutlined, UserOutlined } from "@ant-design/icons";
 import { usePathname } from "next/navigation";
-import { MdRefresh, MdTrendingDown, MdTrendingUp, MdViewAgenda, MdViewCompact, MdViewList } from "react-icons/md";
 import { logoutWebSession, restoreWebSession } from "@/domain/auth/services/webAuthSession";
 import { isUnauthorized, refreshAccessToken } from "@/shared/api/axiosRequest";
 import {
@@ -36,6 +36,10 @@ interface HeaderProps {
   onAndroidNotificationDisabled?: () => void;
 }
 
+const iconButton = "inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-md px-1 py-1 text-[22px] leading-none focus-visible:outline-2 focus-visible:outline-primary enabled:hover:bg-primary/5 disabled:cursor-not-allowed disabled:text-gray-400 sm:flex-row";
+const iconLabel = "whitespace-nowrap text-[10px] leading-tight font-semibold";
+const iconColor = (active: boolean) => active ? "text-primary" : "text-gray-500";
+
 export function Header({
   isAndroidApp = false,
   androidNotificationEnabled = false,
@@ -45,6 +49,7 @@ export function Header({
   const pathname = usePathname() ?? "/ko/timing";
   const localePrefix = pathname.match(/^\/(ko|en)(?=\/|$)/)?.[0] ?? "/ko";
   const refreshTarget = getPageRefreshTarget(pathname);
+  const isBoard = /^\/(?:ko|en)\/board(?:\/|$)/.test(pathname);
   const { showToast } = useToastStore();
   const requestRefresh = usePageRefreshStore((state) => state.requestRefresh);
   const tradeTypeFilter = useTradeViewStore((state) => state.tradeTypeFilter);
@@ -139,12 +144,32 @@ export function Header({
     }
   };
 
+  const userMenu: MenuProps["items"] = authStatus === "authenticated"
+    ? [{ key: "nickname", type: "group", label: <span className="block max-w-44 truncate" title={user?.nickName}>{user?.nickName ? `${user.nickName}님` : "로그인됨"}</span>, children: [
+        { key: "logout", label: "로그아웃", onClick: () => setLogoutModalOpen(true) },
+        ...(process.env.NODE_ENV === "development" ? [{ key: "refresh", label: "refresh", disabled: isTestingRefresh, onClick: () => void handleRefreshTest() }] : []),
+      ] }]
+    : authStatus === "unavailable"
+      ? [{ key: "retry", label: "로그인 확인 재시도", onClick: () => void restoreWebSession() }]
+      : authStatus === "checking" || authStatus === "signingOut"
+        ? [{ key: "pending", disabled: true, label: authStatus === "checking" ? "로그인 확인 중…" : "로그아웃 중…" }]
+        : [{ key: "login", label: <Link href={`${localePrefix}/login`}>로그인</Link> }];
+  const canFilter = refreshTarget !== null || /^\/(ko|en)\/item\/[^/]+\/?$/.test(pathname);
+  const filter = canFilter ? tradeTypeFilter : "all";
+  const filterLabel = filter === "buy" ? "상승" : filter === "short" ? "하락" : "전체";
+  const filterTitle = filter === "buy" ? "매수만" : filter === "short" ? "대주매도만" : "전체";
+  const iconsVisible = tradeViewMode === "detailed";
+  const iconToggleTitle = iconsVisible ? "아이콘 숨기기" : "아이콘 표시";
+  const notificationStatus = isAndroidApp ? `알림 ${androidNotificationEnabled ? "켜짐" : "꺼짐"}` : "알림 안내";
+  const notificationLabel = isAndroidApp ? notificationStatus : "앱 알림 안내";
+  const soundLabel = `소리 ${soundEnabled ? "켜짐" : "꺼짐"}`;
+
   return (
-    <header className="flex w-full flex-col gap-3 border-b border-white/10 px-0 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+    <header className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-white/10 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:py-3">
+      <div className="flex min-w-0 items-center gap-x-4">
         <Link
           href="/"
-          className="me-2 flex min-w-0 items-center gap-1 font-bold text-primary"
+          className="flex min-w-0 shrink-0 items-center gap-1 whitespace-nowrap font-bold text-primary"
         >
           <Image
             src="/assets/images/header/logo_image_green.png"
@@ -152,7 +177,7 @@ export function Header({
             width={36}
             height={36}
             priority
-            className="me-2 mt-1 h-8 w-auto sm:mt-2 sm:h-9"
+            className="me-2 h-8 w-auto sm:h-9"
           />
           <Text as="span" size="xl" variant="heading">
             The
@@ -162,7 +187,7 @@ export function Header({
           </Text>
         </Link>
 
-        <div className="mt-1 flex items-center gap-1 font-bold text-primary">
+        <div className="hidden items-center gap-1 whitespace-nowrap font-bold text-primary sm:flex">
           <Text as="span" size="md" variant="heading">
             주식은
           </Text>
@@ -172,101 +197,41 @@ export function Header({
         </div>
       </div>
 
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 text-sm font-semibold sm:w-auto sm:justify-end sm:gap-4">
-        <div className="flex items-center gap-2">
-          {refreshTarget === "timing" || refreshTarget === "hold" || /^\/(ko|en)\/item\/[^/]+\/?$/.test(pathname) ? (
-            <button
-              type="button"
-              onClick={cycleTradeTypeFilter}
-              aria-label={
-                tradeTypeFilter === "all"
-                  ? "현재 전체 보기, 매수만 보기로 전환"
-                  : tradeTypeFilter === "buy"
-                    ? "현재 매수만 보기, 대주매도만 보기로 전환"
-                    : "현재 대주매도만 보기, 전체 보기로 전환"
-              }
-              title={tradeTypeFilter === "all" ? "전체" : tradeTypeFilter === "buy" ? "매수만" : "대주매도만"}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${tradeTypeFilter === "buy" ? "border-red-300 bg-red-50 text-red-600" : tradeTypeFilter === "short" ? "border-purple-300 bg-purple-50 text-purple-600" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`}
-            >
-              {tradeTypeFilter === "all" ? (
-                <MdViewList aria-hidden="true" className="h-5 w-5" />
-              ) : tradeTypeFilter === "buy" ? (
-                <MdTrendingUp aria-hidden="true" className="h-5 w-5" />
-              ) : (
-                <MdTrendingDown aria-hidden="true" className="h-5 w-5" />
-              )}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={toggleTradeViewMode}
-            aria-label={tradeViewMode === "detailed" ? "간단보기로 전환" : "상세보기로 전환"}
-            title={tradeViewMode === "detailed" ? "간단보기" : "상세보기"}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${tradeViewMode === "compact" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`}
-          >
-            {tradeViewMode === "detailed" ? (
-              <MdViewCompact aria-hidden="true" className="h-5 w-5" />
-            ) : (
-              <MdViewAgenda aria-hidden="true" className="h-5 w-5" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={handleNotificationClick}
-            className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${androidNotificationEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`}
-          >
-            {isAndroidApp ? `알림 ${androidNotificationEnabled ? "ON" : "OFF"}` : "알림 ON/OFF"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleToggleSound()}
-            className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${soundEnabled ? "border-blue-300 bg-blue-50 text-blue-700" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"}`}
-          >
-            소리 {soundEnabled ? "ON" : "OFF"}
-          </button>
-          {refreshTarget ? (
-            <button
-              type="button"
-              onClick={handleRefresh}
-              aria-label="새로고침"
-              title="새로고침"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 transition hover:border-gray-300 hover:text-emerald-600"
-            >
-              <MdRefresh aria-hidden="true" className="h-5 w-5" />
-            </button>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700">
-          {authStatus === "checking" ? (
-            <span className="text-xs text-gray-400">로그인 확인중...</span>
-          ) : authStatus === "signingOut" ? (
-            <span className="text-xs text-gray-400">로그아웃 중...</span>
-          ) : authStatus === "unavailable" ? (
-            <Button size="small" onClick={() => void restoreWebSession()}>로그인 확인 재시도</Button>
-          ) : authStatus === "authenticated" ? (
-            <>
-              <span className="max-w-[160px] truncate text-sm text-gray-700">
-                {user?.nickName ? `${user.nickName}님` : "로그인됨"}
-              </span>
-              <span className="text-gray-300">|</span>
-              <button
-                type="button"
-                onClick={() => setLogoutModalOpen(true)}
-              >
-                로그아웃
-              </button>
-            </>
-          ) : (
-            <Link href={`${localePrefix}/login`} className="hover:underline">
-              로그인
-            </Link>
-          )}
-          {process.env.NODE_ENV === "development" && authStatus === "authenticated" && (
-            <Button size="small" loading={isTestingRefresh} onClick={() => void handleRefreshTest()}>
-              refresh
-            </Button>
-          )}
-        </div>
+      <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-3">
+        <Dropdown trigger={["click"]} menu={{ items: userMenu }} placement="bottomRight">
+          <Button type="text" className="min-h-11 min-w-11" aria-label="사용자 메뉴" aria-haspopup="menu" icon={<UserOutlined className="text-[22px]" />} />
+        </Dropdown>
+      </div>
+
+      <div role="group" aria-label="기능 메뉴" className="col-span-2 row-start-2 grid grid-cols-5 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:grid-cols-[repeat(5,minmax(56px,1fr))]">
+        <button type="button" disabled={!canFilter} onClick={cycleTradeTypeFilter}
+          aria-label={`거래 유형: ${filterLabel} (${filterTitle})`} title={filterTitle}
+          className={`${iconButton} ${filter === "buy" ? "text-red-600" : filter === "short" ? "text-purple-600" : "text-gray-500"}`}>
+          {filter === "buy" ? <RiseOutlined aria-hidden="true" /> : filter === "short" ? <FallOutlined aria-hidden="true" /> : <UnorderedListOutlined aria-hidden="true" />}
+          <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>{filterLabel}</span>
+        </button>
+        <button type="button" disabled={isBoard} onClick={toggleTradeViewMode}
+          aria-label="카드 아이콘 표시" title={iconToggleTitle} aria-pressed={iconsVisible}
+          className={`${iconButton} ${iconColor(!isBoard && iconsVisible)}`}>
+          {iconsVisible ? <EyeOutlined aria-hidden="true" /> : <EyeInvisibleOutlined aria-hidden="true" />}
+          <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>{iconsVisible ? "아이콘 표시" : "아이콘 숨김"}</span>
+        </button>
+        <button type="button" onClick={handleNotificationClick} aria-label={notificationLabel} title={notificationLabel}
+          aria-pressed={isAndroidApp ? androidNotificationEnabled : undefined}
+          className={`${iconButton} ${iconColor(androidNotificationEnabled)}`}>
+          <BellOutlined aria-hidden="true" />
+          <span aria-hidden="true" className={iconLabel}>{notificationStatus}</span>
+        </button>
+        <button type="button" onClick={() => void handleToggleSound()} aria-label={soundLabel} title={soundLabel}
+          aria-pressed={soundEnabled} className={`${iconButton} ${iconColor(soundEnabled)}`}>
+          {soundEnabled ? <SoundOutlined aria-hidden="true" /> : <MutedOutlined aria-hidden="true" />}
+          <span aria-hidden="true" className={iconLabel}>{soundLabel}</span>
+        </button>
+        <button type="button" disabled={!refreshTarget} onClick={handleRefresh} aria-label="새로고침" title="새로고침"
+          className={`${iconButton} ${iconColor(Boolean(refreshTarget))}`}>
+          <ReloadOutlined aria-hidden="true" />
+          <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>새로고침</span>
+        </button>
       </div>
 
       <NotificationPlatformModal

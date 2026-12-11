@@ -19,12 +19,13 @@ function getNodes(tree) {
 
 for (const [path, visible] of [
   ["/ko/timing", true], ["/ko/hold", true], ["/ko/item/005930", true],
-  ["/en/item/005930/", true], ["/ko/item", false], ["/ko/login", false],
+  ["/en/item/005930/", true], ["/ko/item", false], ["/ko/login", false], ["/ko/board", false],
 ]) {
   test(`${path}의 거래 유형 필터 표시 범위`, () => {
     let cycled = false;
     const noop = () => null;
-    const state = { tradeTypeFilter: "short", viewMode: "detailed", cycleTradeTypeFilter: () => { cycled = true; } };
+    let toggled = false;
+    const state = { tradeTypeFilter: "short", viewMode: "detailed", cycleTradeTypeFilter: () => { cycled = true; }, toggleViewMode: () => { toggled = true; } };
     const useStore = (select) => select ? select(state) : {};
     const context = {
       exports: {},
@@ -38,12 +39,21 @@ for (const [path, visible] of [
       },
     };
     vm.runInNewContext(outputText, context);
-    const button = getNodes(context.exports.Header()).find((node) => node.type === "button" && node.props.title === "대주매도만");
-    assert.equal(Boolean(button), visible);
-    if (button) {
+    const toolbar = getNodes(context.exports.Header()).find((node) => node.props?.["aria-label"] === "기능 메뉴");
+    const buttons = getNodes(toolbar).filter((node) => node.type === "button");
+    assert.equal(buttons.length, 5);
+    const [button, iconToggle] = buttons;
+    assert.equal(button.props.disabled, !visible);
+    assert.equal(iconToggle.props.title, "아이콘 숨기기");
+    assert.ok(buttons.every((node) => node.props.className.includes("flex-col")));
+    assert.deepEqual(buttons.map((node) => getNodes(node).find((child) => child.type === "span").props.children),
+      [visible ? "하락" : "전체", "아이콘 표시", "알림 안내", "소리 꺼짐", "새로고침"]);
+    if (visible) {
       assert.ok(button.props.className.includes("text-purple-600"));
       button.props.onClick();
       assert.equal(cycled, true);
     }
+    if (!iconToggle.props.disabled) iconToggle.props.onClick();
+    assert.equal(toggled, path !== "/ko/board");
   });
 }

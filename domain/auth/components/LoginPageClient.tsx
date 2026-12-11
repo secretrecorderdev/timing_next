@@ -52,7 +52,7 @@ export default function LoginPageClient() {
       const result = await loginWithGoogle({ idToken });
       if (activeLogin.current !== attempt) return;
       setLogin(result.user, result.token, { newUser: result.newUser, newConnection: result.newConnection });
-      showToast(result.newUser ? "구글 로그인과 access token 발급까지 완료됐습니다." : "구글 로그인과 access token 발급이 완료됐습니다.");
+      showToast("로그인 되었습니다.");
       router.replace(`/${locale}/timing`);
     } catch (error) {
       if (activeLogin.current !== attempt) return;

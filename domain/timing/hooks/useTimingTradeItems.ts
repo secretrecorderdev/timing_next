@@ -4,12 +4,12 @@ import { useTimingTradeItemsQuery } from "@/shared/hooks/useTimingTradeItemsQuer
 import { useLoadingStore } from "@/shared/store/useLoadingStore";
 
 export function useTimingTradeItems(input: TimingListInput) {
-  const { setGlobalLoading } = useLoadingStore();
+  const beginGlobalLoading = useLoadingStore((state) => state.beginGlobalLoading);
   const timingTradeItemsResult = useTimingTradeItemsQuery(input);
 
   useEffect(() => {
-    setGlobalLoading(timingTradeItemsResult.isLoading);
-  }, [timingTradeItemsResult.isLoading, setGlobalLoading]);
+    if (timingTradeItemsResult.isLoading) return beginGlobalLoading();
+  }, [timingTradeItemsResult.isLoading, beginGlobalLoading]);
 
   return {
     items: timingTradeItemsResult.data?.items ?? [],

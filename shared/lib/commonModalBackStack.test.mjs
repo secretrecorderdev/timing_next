@@ -35,3 +35,15 @@ test("닫힌 모달은 뒤로가기 대상에서 제거한다", () => {
   assert.equal(closeTopmostCommonModal(), false);
   assert.equal(closed, false);
 });
+
+test("a blocking modal can consume repeated Back presses until it unmounts", () => {
+  const calls = [];
+  registerCommonModalBackHandler(() => calls.push("underlying"));
+  const unregister = registerCommonModalBackHandler(() => calls.push("blocking"), { keepRegistered: true });
+  assert.equal(closeTopmostCommonModal(), true);
+  assert.equal(closeTopmostCommonModal(), true);
+  assert.deepEqual(calls, ["blocking", "blocking"]);
+  unregister();
+  assert.equal(closeTopmostCommonModal(), true);
+  assert.deepEqual(calls, ["blocking", "blocking", "underlying"]);
+});

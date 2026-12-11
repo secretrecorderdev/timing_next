@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { detectNotificationRuntime } from "./notificationRuntime.ts";
+import { detectNotificationRuntime, GOOGLE_PLAY_URL } from "./notificationRuntime.ts";
+
+test("앱 바로가기는 타이밍 Google Play 페이지를 가리킨다", () => {
+  assert.equal(GOOGLE_PLAY_URL, "https://play.google.com/store/apps/details?id=com.thetiming.the_timing&hl=ko");
+});
 
 const desktopNavigator = { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", platform: "Win32", maxTouchPoints: 0 };
 

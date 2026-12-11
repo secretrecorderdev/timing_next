@@ -17,6 +17,7 @@ import { TimingTradeItemsBootstrap } from "@/shared/bootstrap/TimingTradeItemsBo
 import GuestAccessBootstrap from "@/shared/bootstrap/GuestAccessBootstrap";
 import WebAuthBootstrap from "@/shared/bootstrap/WebAuthBootstrap";
 import { UiPreferencesBootstrap } from "@/shared/bootstrap/UiPreferencesBootstrap";
+import TermsConsentGate from "@/domain/terms/components/TermsConsentGate";
 
 // import { TabItem } from "@/ui/components/HorizontalTab/HorizontalTab.types";
 export const metadata: Metadata = baseMetadata;
@@ -42,19 +43,21 @@ export default async function RootLayout({
               <UiPreferencesBootstrap />
               <GlobalLoading />
               <GlobalToast />
-              <GlobalNotification />
-              <SignalInboxModal />
               <LanguageProvider>
-                <TimingTradeItemsBootstrap />
                 <WebAuthBootstrap />
                 <GuestAccessBootstrap />
                 <AndroidBackNavigation />
-                <AndroidNotificationControls />
-                <NavBar />
-                {/* <HorizontalTab
-                  tabs={tabs}
-                /> */}
-                {children}
+                <TermsConsentGate locale={locale}>
+                  <TimingTradeItemsBootstrap />
+                  <GlobalNotification />
+                  <SignalInboxModal />
+                  <AndroidNotificationControls />
+                  <NavBar />
+                  {/* <HorizontalTab
+                    tabs={tabs}
+                  /> */}
+                  {children}
+                </TermsConsentGate>
               </LanguageProvider>
             </QueryProvider>
           </TimingAntdProvider>

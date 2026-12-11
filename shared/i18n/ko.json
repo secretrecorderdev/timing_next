@@ -3,6 +3,28 @@
   "button": {
     "submit": "제출"
   },
+  "notification": {
+    "appShortcut": "앱 바로가기"
+  },
+  "termsConsent": {
+    "title": "약관 동의",
+    "description": "계속하려면 필수 약관을 확인하고 동의해 주세요. 마케팅 수신 동의는 선택 사항입니다.",
+    "agreeAll": "전체 동의 (선택 포함)",
+    "required": "[필수]",
+    "optional": "[선택]",
+    "view": "보기",
+    "viewDocument": "{{title}} 보기",
+    "close": "닫기",
+    "continue": "동의하고 계속",
+    "logout": "로그아웃",
+    "retry": "다시 시도",
+    "loading": "현재 약관을 확인하고 있습니다…",
+    "saving": "동의 내용을 저장하고 있습니다…",
+    "loadError": "현재 약관을 불러오지 못했습니다. 다시 시도하거나 로그아웃해 주세요.",
+    "saveError": "동의 내용을 저장하지 못했습니다. 다시 시도해 주세요.",
+    "changed": "약관이 변경되었습니다. 변경된 약관을 확인하고 동의해 주세요.",
+    "logoutError": "이 브라우저에서 로그아웃했지만 서버 세션은 종료하지 못했습니다."
+  },
   "auth": {
     "login": {
       "title": "타이밍 로그인",

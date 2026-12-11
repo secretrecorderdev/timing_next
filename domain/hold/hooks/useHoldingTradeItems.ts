@@ -13,16 +13,15 @@ interface UseHoldingTradeItemsParams {
 }
 
 export function useHoldingTradeItems(input: UseHoldingTradeItemsParams = {}) {
-  const { setGlobalLoading } = useLoadingStore();
+  const beginGlobalLoading = useLoadingStore((state) => state.beginGlobalLoading);
   const refreshRevision = usePageRefreshStore((state) => state.holdRevision);
   const [items, setItems] = useState<TradeItem[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    const stopLoading = beginGlobalLoading();
 
     const load = async () => {
-      setGlobalLoading(true);
-
       try {
         const result = await fetchHoldingList({
           buyState: input.buyState ?? 1,
@@ -39,9 +38,7 @@ export function useHoldingTradeItems(input: UseHoldingTradeItemsParams = {}) {
           setItems([]);
         }
       } finally {
-        if (!cancelled) {
-          setGlobalLoading(false);
-        }
+        stopLoading();
       }
     };
 
@@ -49,8 +46,9 @@ export function useHoldingTradeItems(input: UseHoldingTradeItemsParams = {}) {
 
     return () => {
       cancelled = true;
+      stopLoading();
     };
-  }, [input.buyState, input.limit, input.offset, refreshRevision, setGlobalLoading]);
+  }, [input.buyState, input.limit, input.offset, refreshRevision, beginGlobalLoading]);
 
   return { items };
 }
