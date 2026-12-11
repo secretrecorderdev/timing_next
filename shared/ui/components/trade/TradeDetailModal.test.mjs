@@ -14,7 +14,13 @@ const { outputText } = ts.transpileModule(source, {
 const context = {
   exports: {},
   require: (id) => {
-    if (id.endsWith("/CommonModal")) return { default: ({ children }) => children };
+    if (id.endsWith("/CommonModal")) return {
+      default: ({ children, panelClassName }) => require("react").createElement(
+        "div",
+        { "data-panel-class": panelClassName },
+        children,
+      ),
+    };
     if (id.endsWith("/CommonDetailGrid")) return {
       default: ({ items }) => items.map(({ label, value }) => `${label}: ${value}`).join(" | "),
     };
@@ -25,6 +31,30 @@ const context = {
 };
 vm.runInNewContext(outputText, context);
 const { TradeDetailModal } = context.exports;
+
+function createTradeItem(overrides = {}) {
+  return {
+    buyState: 1,
+    code: "005930",
+    name: "삼성전자",
+    buyPrice: 10000,
+    currentPrice: 12000,
+    holdingDays: 3,
+    profit: 2,
+    buyDateTime: "2026-10-24 09:00",
+    ...overrides,
+  };
+}
+
+test("수익률 상세 모달은 웹에서 최대 너비를 제한한다", () => {
+  const html = renderToStaticMarkup(TradeDetailModal({
+    open: true,
+    onClose() {},
+    item: createTradeItem(),
+  }));
+
+  assert.ok(html.includes('data-panel-class="max-w-md"'), html);
+});
 
 for (const buyState of [1, 11]) {
   test(`진행 중 유형 ${buyState}의 기준 시각과 기준 가격을 표시한다`, () => {

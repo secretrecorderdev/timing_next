@@ -75,6 +75,20 @@ test("guest identities never have a terms scope, and a changed account discards 
   assert.equal(calls.length, 1);
 });
 
+test("loading and saving status use valid block containers", () => {
+  const { default: Modal } = transpile("./TermsConsentModal.tsx", {
+    "@/shared/ui/components/common/CommonModal": { default: "common-modal" },
+    "react-i18next": { useTranslation: () => ({ t: (key) => key }) },
+  });
+  const modal = Modal({ locale: "en", choices: {}, loading: true, saving: true, onLogout() {} });
+  const children = modal.props.children.props.children;
+
+  assert.equal(children[0].type, "div");
+  assert.equal(children[5].type, "div");
+  assert.equal(children[0].props.role, "status");
+  assert.equal(children[5].props.role, "status");
+});
+
 test("every document starts unchecked even if previously agreed", () => {
   const { isTermChecked, termsChoiceKey } = transpile("./TermsConsentModal.tsx", {
     "@/shared/ui/components/common/CommonModal": { default: "common-modal" },

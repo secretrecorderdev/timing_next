@@ -58,7 +58,7 @@ export default function TermsConsentModal({
         <div className="whitespace-pre-wrap break-words">{detail.content}</div>
       ) : (
         <div className="space-y-3">
-          {loading && <p role="status" className="flex items-center gap-2"><Spin size="small" />{t("termsConsent.loading")}</p>}
+          {loading && <div role="status" className="flex items-center gap-2"><Spin size="small" />{t("termsConsent.loading")}</div>}
           {loadError && <Alert type="error" showIcon title={t("termsConsent.loadError")} />}
           {notice === "changed" && <Alert type="warning" showIcon title={t("termsConsent.changed")} />}
           {notice === "saveError" && <Alert type="error" showIcon title={t("termsConsent.saveError")} />}
@@ -84,7 +84,7 @@ export default function TermsConsentModal({
               </ul>
             </>
           )}
-          {saving && <p role="status" className="flex items-center gap-2"><Spin size="small" />{t("termsConsent.saving")}</p>}
+          {saving && <div role="status" className="flex items-center gap-2"><Spin size="small" />{t("termsConsent.saving")}</div>}
         </div>
       )}
     </CommonModal>
