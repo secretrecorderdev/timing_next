@@ -15,9 +15,9 @@ const context = {
   exports: {},
   require: (id) => {
     if (id.endsWith("/CommonModal")) return {
-      default: ({ children, panelClassName }) => require("react").createElement(
+      default: ({ children, width }) => require("react").createElement(
         "div",
-        { "data-panel-class": panelClassName },
+        { "data-modal-width": width },
         children,
       ),
     };
@@ -53,7 +53,7 @@ test("수익률 상세 모달은 웹에서 최대 너비를 제한한다", () =>
     item: createTradeItem(),
   }));
 
-  assert.ok(html.includes('data-panel-class="max-w-md"'), html);
+  assert.ok(html.includes('data-modal-width="448"'), html);
 });
 
 for (const buyState of [1, 11]) {

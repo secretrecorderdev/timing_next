@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-primary: var(--app-color-primary);
+  --color-primary-hover: var(--app-color-primary-hover);
+  --color-primary-active: var(--app-color-primary-active);
+  --color-secondary: var(--app-color-secondary);
+  --color-secondary-hover: var(--app-color-secondary-hover);
+  --color-secondary-active: var(--app-color-secondary-active);
+}
+
 /* 타일윈드에서는 사용하지 않는 css 를 제거한다.
   따라서 bg-blue-200 등이 빌드시 존재하지 않는 경우
   엑션을 통해 bg-blue-200 등으로 변경되어도 css 가 존재하지 않기 때문에 표시되지 않음.

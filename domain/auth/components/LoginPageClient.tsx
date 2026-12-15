@@ -51,7 +51,7 @@ export default function LoginPageClient() {
       if (!idToken || activeLogin.current !== attempt || useAuthStore.getState().status !== "anonymous") return;
       const result = await loginWithGoogle({ idToken });
       if (activeLogin.current !== attempt) return;
-      setLogin(result.user, result.token, { newUser: result.newUser, newConnection: result.newConnection });
+      setLogin(result.user, result.token, { newUser: result.newUser, newConnection: result.newConnection }, { offerBoardNickname: true });
       showToast("로그인 되었습니다.");
       router.replace(`/${locale}/timing`);
     } catch (error) {

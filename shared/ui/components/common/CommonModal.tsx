@@ -1,8 +1,7 @@
 "use client";
 
-import { Button, Modal } from "antd";
+import { Modal, type ModalProps } from "antd";
 import { useEffect, useRef, type ReactNode } from "react";
-import { cn } from "@/shared/lib/CommonUtils";
 import { registerCommonModalBackHandler } from "@/shared/lib/commonModalBackStack";
 
 interface CommonModalProps {
@@ -20,10 +19,8 @@ interface CommonModalProps {
   onCancel?: () => void;
   onBack?: () => void;
   keepRegisteredOnBack?: boolean;
-  className?: string;
-  panelClassName?: string;
+  width?: ModalProps["width"];
   contentClassName?: string;
-  footerClassName?: string;
 }
 
 export default function CommonModal({
@@ -41,10 +38,8 @@ export default function CommonModal({
   onCancel,
   onBack,
   keepRegisteredOnBack = false,
-  className,
-  panelClassName,
+  width,
   contentClassName,
-  footerClassName,
 }: CommonModalProps) {
   const backHandlerRef = useRef(onBack ?? onCancel);
   const canCloseOnBack = typeof (onBack ?? onCancel) === "function";
@@ -61,7 +56,14 @@ export default function CommonModal({
     return registerCommonModalBackHandler(() => backHandlerRef.current?.(), { keepRegistered: keepRegisteredOnBack });
   }, [canCloseOnBack, keepRegisteredOnBack, open]);
 
-  const hasFooter = !hideConfirmButton || !hideCancelButton;
+  let footer: ModalProps["footer"];
+  if (hideConfirmButton && hideCancelButton) {
+    footer = null;
+  } else if (hideConfirmButton) {
+    footer = (_, { CancelBtn }) => <CancelBtn />;
+  } else if (hideCancelButton) {
+    footer = (_, { OkBtn }) => <OkBtn />;
+  }
 
   return (
     <Modal
@@ -72,21 +74,19 @@ export default function CommonModal({
       keyboard={false}
       mask={{ closable: closeOnBackdropClick }}
       onCancel={onCancel}
+      onOk={onConfirm}
+      cancelText={cancelText}
+      okText={confirmText}
+      cancelButtonProps={{ disabled: cancelDisabled }}
+      okButtonProps={{ disabled: confirmDisabled }}
       destroyOnHidden
-      width="calc(100% - 48px)"
-      rootClassName={className}
-      className={cn("max-w-sm", panelClassName)}
+      width={width}
       classNames={{ body: contentClassName }}
       styles={{
         container: { display: "flex", flexDirection: "column", maxHeight: "min(88dvh, 720px)" },
         body: { minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
       }}
-      footer={hasFooter ? (
-        <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3", footerClassName)}>
-          {!hideCancelButton && <Button disabled={cancelDisabled} onClick={onCancel}>{cancelText}</Button>}
-          {!hideConfirmButton && <Button type="primary" disabled={confirmDisabled} onClick={onConfirm}>{confirmText}</Button>}
-        </div>
-      ) : null}
+      footer={footer}
     >
       {children}
     </Modal>

@@ -1,3 +1,6 @@
-export default function BoardPage() {
-  return <main aria-label="게시판" />;
+import BoardPageClient from "@/domain/board/BoardPageClient";
+
+export default async function BoardPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  return <BoardPageClient locale={locale} />;
 }

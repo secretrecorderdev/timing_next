@@ -97,7 +97,7 @@ export function TradeDetailModal({ open, item, onClose }: TradeDetailModalProps)
       hideCancelButton
       onConfirm={onClose}
       onCancel={onClose}
-      panelClassName="max-w-md"
+      width={448}
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-1 px-1">

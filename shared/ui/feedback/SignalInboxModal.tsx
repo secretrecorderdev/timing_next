@@ -38,7 +38,7 @@ export default function SignalInboxModal() {
       onConfirm={confirmCurrent}
       onCancel={confirmCurrent}
       onBack={closeInbox}
-      panelClassName="max-w-lg"
+      width={512}
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between text-xs font-semibold text-gray-500">

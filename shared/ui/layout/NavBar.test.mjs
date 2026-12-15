@@ -35,3 +35,12 @@ test("게시판을 포함한 네 탭을 순서대로 표시하고 현재 경로�
 test("종목 상세에서도 개별 주식 탭이 활성화된다", () => {
   assert.equal(readTabs("/ko/item/005930").find((tab) => tab["aria-current"])?.href, "/ko/item");
 });
+
+test("Tailwind semantic colors와 루트 CSS 변수는 공통 토큰에 연결된다", () => {
+  const css = readFileSync(new URL("../../../app/globals.css", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../../../app/[locale]/layout.tsx", import.meta.url), "utf8");
+
+  assert.match(css, /--color-primary:\s*var\(--app-color-primary\)/);
+  assert.match(css, /--color-secondary:\s*var\(--app-color-secondary\)/);
+  assert.match(layout, /style=\{themeColorCssVariables\}/);
+});

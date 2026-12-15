@@ -30,15 +30,15 @@ export type ColorType = typeof colorTypes[number];
 
 export const textColorMap: ColorScheme = {
   primary: {
-    default: "text-emerald-500",
-    hover: "hover:text-emerald-600",
-    active: "active:text-emerald-700",
+    default: "text-primary",
+    hover: "hover:text-primary-hover",
+    active: "active:text-primary-active",
     disabled: disabledTextClass,
   },
   secondary: {
-    default: "text-slate-500",
-    hover: "hover:text-slate-600",
-    active: "active:text-slate-700",
+    default: "text-secondary",
+    hover: "hover:text-secondary-hover",
+    active: "active:text-secondary-active",
     disabled: disabledTextClass,
   },
   muted: {
@@ -75,15 +75,15 @@ export const textColorMap: ColorScheme = {
 
 export const bgColorMap: ColorScheme = {
   primary: {
-    default: "bg-blue-500",
-    hover: "hover:bg-blue-600",
-    active: "active:bg-blue-70",
+    default: "bg-primary",
+    hover: "hover:bg-primary-hover",
+    active: "active:bg-primary-active",
     disabled: disabledBgClass,
   },
   secondary: {
-    default: "bg-slate-500",
-    hover: "hover:bg-slate-600",
-    active: "active:bg-slate-700",
+    default: "bg-secondary",
+    hover: "hover:bg-secondary-hover",
+    active: "active:bg-secondary-active",
     disabled: disabledBgClass,
   },
   muted: {
@@ -120,15 +120,15 @@ export const bgColorMap: ColorScheme = {
 
 export const borderColorMap: ColorScheme = {
   primary: {
-    default: "border-emerald-500",
-    hover: "hover:border-emerald-600",
-    active: "active:border-emerald-700",
+    default: "border-primary",
+    hover: "hover:border-primary-hover",
+    active: "active:border-primary-active",
     disabled: "border-gray-300",
   },
   secondary: {
-    default: "border-slate-500",
-    hover: "hover:border-slate-600",
-    active: "active:border-slate-700",
+    default: "border-secondary",
+    hover: "hover:border-secondary-hover",
+    active: "active:border-secondary-active",
     disabled: "border-gray-300",
   },
   muted: {

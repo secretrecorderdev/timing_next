@@ -45,7 +45,9 @@ interface AuthState extends ProfileCache {
   token: AuthToken | null;
   status: AuthStatus;
   sessionVersion: number;
-  setLogin: (user: AuthUser, token: AuthToken, loginMeta: LoginMeta) => void;
+  pendingGoogleNickname: boolean;
+  finishGoogleNickname: (sessionVersion: number) => void;
+  setLogin: (user: AuthUser, token: AuthToken, loginMeta: LoginMeta, options?: { offerBoardNickname?: boolean }) => void;
   confirmRestoredUser: (identity: AuthenticatedUserResponse) => void;
   setToken: (token: AuthToken) => void;
   setRestoreStatus: (status: "checking" | "unavailable") => void;
@@ -61,9 +63,17 @@ export const useAuthStore = create<AuthState>()(
       loginMeta: null,
       status: "checking",
       sessionVersion: 0,
-      setLogin: (user, token, loginMeta) => {
+      pendingGoogleNickname: false,
+      finishGoogleNickname: (version) => {
+        const state = get();
+        if (state.status === "authenticated" && state.sessionVersion === version && state.pendingGoogleNickname) {
+          set({ pendingGoogleNickname: false });
+        }
+      },
+      setLogin: (user, token, loginMeta, options) => {
         setSignedOut(false);
-        set((state) => ({ user, token, loginMeta, status: "authenticated", sessionVersion: state.sessionVersion + 1 }));
+        set((state) => ({ user, token, loginMeta, status: "authenticated", sessionVersion: state.sessionVersion + 1,
+          pendingGoogleNickname: options?.offerBoardNickname === true }));
       },
       confirmRestoredUser: ({ userId, userUuid, provider }) => set((state) => {
         const cached = state.user;
@@ -71,13 +81,14 @@ export const useAuthStore = create<AuthState>()(
         return {
           user: { ...(matches ? cached : undefined), userId, userUuid, provider },
           loginMeta: matches ? state.loginMeta : null,
+          pendingGoogleNickname: false,
           status: "authenticated",
         };
       }),
       setToken: (token) => set({ token }),
       setRestoreStatus: (status) => set({ status, token: null }),
       clearSession: (status = "anonymous") => {
-        set((state) => ({ user: null, token: null, loginMeta: null, status, sessionVersion: state.sessionVersion + 1 }));
+        set((state) => ({ user: null, token: null, loginMeta: null, status, sessionVersion: state.sessionVersion + 1, pendingGoogleNickname: false }));
         try {
           useAuthStore.persist?.clearStorage();
         } catch {
