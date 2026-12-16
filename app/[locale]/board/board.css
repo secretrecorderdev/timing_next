@@ -1,0 +1,22 @@
+.board-rich-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.75;
+}
+.board-rich-body > * + * { margin-block-start: .65em; }
+.board-rich-body ul { list-style: disc; padding-inline-start: 1.5em; }
+.board-rich-body ol { list-style: decimal; padding-inline-start: 1.5em; }
+.board-rich-body blockquote { border-inline-start: 2px solid var(--ant-color-border); padding-inline-start: .75em; }
+.board-rich-body pre { white-space: pre-wrap; }
+.board-rich-body h1, .board-rich-body h2, .board-rich-body h3 { font-weight: 700; }
+.board-rich-body h1 { font-size: 1.5em; }
+.board-rich-body h2 { font-size: 1.25em; }
+.board-rich-body a { color: var(--app-color-primary-active); text-decoration: underline; }
+.board-rich-body img { max-inline-size: 100%; block-size: auto; }
+.board-rich-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--ant-color-text-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+}

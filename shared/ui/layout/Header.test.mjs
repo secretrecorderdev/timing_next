@@ -25,7 +25,7 @@ for (const [path, visible] of [
     let cycled = false;
     const noop = () => null;
     let toggled = false;
-    const state = { tradeTypeFilter: "short", viewMode: "detailed", cycleTradeTypeFilter: () => { cycled = true; }, toggleViewMode: () => { toggled = true; } };
+    const state = { status: "authenticated", user: { nickName: "토버" }, tradeTypeFilter: "short", viewMode: "detailed", cycleTradeTypeFilter: () => { cycled = true; }, toggleViewMode: () => { toggled = true; } };
     const useStore = (select) => select ? select(state) : {};
     const context = {
       exports: {},
@@ -33,13 +33,16 @@ for (const [path, visible] of [
         if (id === "react") return { useState: (initial) => [initial, noop] };
         if (id === "react/jsx-runtime") return require(id);
         if (id === "next/navigation") return { usePathname: () => path };
+        if (id === "antd") return { Avatar: "Avatar", Button: "Button", Dropdown: "Dropdown", theme: { useToken: () => ({ token: {} }) } };
+        if (id === "@ant-design/icons") return new Proxy({}, { get: (_, name) => name });
         if (id.endsWith("/pageRefresh")) return { getPageRefreshTarget };
         if (id.includes("/store/")) return new Proxy({}, { get: () => useStore });
         return new Proxy({ default: noop }, { get: (target, key) => target[key] ?? noop });
       },
     };
     vm.runInNewContext(outputText, context);
-    const toolbar = getNodes(context.exports.Header()).find((node) => node.props?.["aria-label"] === "기능 메뉴");
+    const tree = getNodes(context.exports.Header());
+    const toolbar = tree.find((node) => node.props?.["aria-label"] === "기능 메뉴");
     const buttons = getNodes(toolbar).filter((node) => node.type === "button");
     assert.equal(buttons.length, 5);
     const [button, iconToggle] = buttons;
@@ -47,7 +50,20 @@ for (const [path, visible] of [
     assert.equal(iconToggle.props.title, "아이콘 숨기기");
     assert.ok(buttons.every((node) => node.props.className.includes("flex-col")));
     assert.deepEqual(buttons.map((node) => getNodes(node).find((child) => child.type === "span").props.children),
-      [visible ? "하락" : "전체", "아이콘 표시", "알림 안내", "소리 꺼짐", "새로고침"]);
+      [visible ? "하락" : "전체", "아이콘 표시", "새로고침", "알림 안내", "소리 꺼짐"]);
+    if (path === "/ko/timing") {
+      const { props } = tree.find((node) => node.type === "Dropdown");
+      assert.equal(props.children.props.icon.props.style.fontSize, 22);
+      const [profile, divider, mypage, mypageDivider, logout] = props.menu.items;
+      const profileNodes = getNodes(profile.label);
+      assert.ok(profileNodes.some((node) => node.type === "Avatar"));
+      assert.ok(profileNodes.some((node) => node.props?.children === "토버"));
+      assert.ok(profileNodes.some((node) => node.props?.children === "일반 회원"));
+      assert.equal(divider.type, "divider");
+      assert.equal(logout.icon.type, "LogoutOutlined");
+      assert.equal(logout.label, "로그아웃");
+      assert.equal(props.menu.items.length, 3);
+    }
     if (visible) {
       assert.ok(button.props.className.includes("text-purple-600"));
       button.props.onClick();

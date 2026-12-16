@@ -4,9 +4,9 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
-function mount(getBoardNickname, canWrite = true) {
-  const file = new URL("./BoardPageClient.tsx", import.meta.url);
-  const { outputText } = ts.transpileModule(readFileSync(file, "utf8") + "\nexport { BoardCategory };", {
+function mount(getBoardNickname, canWrite = true, { authenticated = true, code = "free", pending = false } = {}) {
+  const file = new URL("./BoardList.tsx", import.meta.url);
+  const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   });
   const calls = [];
@@ -14,7 +14,8 @@ function mount(getBoardNickname, canWrite = true) {
   const refs = [];
   let index = 0;
   let scope = "member";
-  const props = { board: { boardCode: "FREE" }, scope, nicknameScope: scope, locale: "ko", authenticated: true, t: (key) => key };
+  const routes = [];
+  const props = { code, locale: "ko", initial: {}, viewer: { queryScope: scope, nicknameScope: authenticated ? scope : null, authenticated, pending } };
   const jsx = (type, props) => ({ type, props });
   const modules = {
     react: {
@@ -24,14 +25,16 @@ function mount(getBoardNickname, canWrite = true) {
     },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@tanstack/react-query": {
-      useQueryClient: () => ({}),
-      useQuery: () => ({ isSuccess: true, data: { canWrite, canPin: false, items: [] } }),
+      useInfiniteQuery: () => ({ isSuccess: true, data: { pages: [{ canWrite, items: [] }] } }),
     },
-    antd: { Button: "Button", Alert: "Alert" },
-    "next/link": { default: "Link" },
+    antd: { Button: "Button", Alert: "Alert", Card: "Card" },
+    "next/navigation": { useRouter: () => ({ push: (path) => routes.push(path) }) },
+    "react-i18next": { useTranslation: () => ({ t: (key) => key }) },
+    "./boardRoutes": { boardPath: (locale, code, screen) => `/${locale}/board/${screen}/${code}` },
     "@/shared/store/useAuthStore": { useAuthStore: { getState: () => ({ scope }) } },
     "./api/nicknameApi": { getNicknameScope: (state) => state.scope, getBoardNickname: (...args) => { calls.push(args); return getBoardNickname(...args); } },
-    "./BoardForms": { PostForm: "PostForm" },
+    "./BoardForms": { NicknameRequired: "NicknameRequired" },
+    "@/shared/ui/components/common/CommonModal": { default: "CommonModal" },
   };
   const context = { exports: {}, AbortController, require: (id) => modules[id] ?? {} };
   vm.runInNewContext(outputText, context);
@@ -41,21 +44,19 @@ function mount(getBoardNickname, canWrite = true) {
       : node && typeof node === "object" ? (predicate(node) ? node : walk(node.props.children) ?? walk(node.props.description)) : undefined;
     return walk(context.exports.BoardCategory(props));
   }
-  return { calls, find, click: () => find((node) => node.props.children === "board.newPost").props.onClick(), switchAccount: () => { scope = "other"; } };
+  return { calls, routes, find, click: () => find((node) => node.props.children === "board.newPost").props.onClick(), switchAccount: () => { scope = "other"; } };
 }
 
 const flush = () => new Promise((done) => setImmediate(done));
-const composer = ({ type }) => type === "PostForm";
-
 test("New post performs a fresh lookup; a suggestion alone links to settings and never opens the editor", async () => {
   const board = mount(async () => ({ nickname: null, suggestedNickname: "Google name" }));
-  assert.equal(board.find(composer), undefined);
+  assert.equal(board.routes.length, 0);
   assert.equal(board.calls.length, 0);
   board.click();
   await flush();
   assert.equal(board.calls.length, 1);
-  assert.equal(board.find(composer), undefined);
-  assert.equal(board.find(({ type }) => type === "Link").props.href, "/ko/board/nickname");
+  assert.equal(board.routes.length, 0);
+  assert.ok(board.find(({ type }) => type === "NicknameRequired"));
 });
 
 test("a pending lookup coalesces rapid clicks and opens the editor only with a saved nickname", async () => {
@@ -64,10 +65,10 @@ test("a pending lookup coalesces rapid clicks and opens the editor only with a s
   board.click();
   board.click();
   assert.equal(board.calls.length, 1);
-  assert.equal(board.find(composer), undefined);
+  assert.equal(board.routes.length, 0);
   resolve({ nickname: "Board name" });
   await flush();
-  assert.ok(board.find(composer));
+  assert.deepEqual(board.routes, ["/ko/board/write/free"]);
 });
 
 test("failed lookups allow retry but stale results cannot open the editor after an account switch", async () => {
@@ -80,16 +81,36 @@ test("failed lookups allow retry but stale results cannot open the editor after 
   board.click();
   await flush();
   assert.ok(board.find(({ props }) => props.title === "board.nickname.checkError"));
-  assert.equal(board.find(composer), undefined);
+  assert.equal(board.routes.length, 0);
   board.click();
   board.switchAccount();
   resolve({ nickname: "Old account" });
   await flush();
-  assert.equal(board.find(composer), undefined);
+  assert.equal(board.routes.length, 0);
 });
 
 test("a read-only board exposes no new post action and makes no nickname lookup", () => {
   const board = mount(() => assert.fail("unexpected lookup"), false);
   assert.equal(board.find(({ props }) => props.children === "board.newPost"), undefined);
   assert.equal(board.calls.length, 0);
+});
+
+test("guest write offers sign-in navigation or cancel without looking up a nickname", () => {
+  const board = mount(() => assert.fail("unexpected lookup"), false, { authenticated: false });
+  const modal = () => board.find(({ type, props }) => type === "CommonModal" && props.open);
+  board.click();
+  assert.equal(modal().props.title, "board.writeSignIn");
+  assert.equal(modal().props.confirmText, "board.moveToLogin");
+  assert.equal(modal().props.cancelText, "board.cancel");
+  modal().props.onCancel();
+  assert.equal(modal(), undefined);
+  assert.deepEqual(board.routes, []);
+  board.click();
+  modal().props.onConfirm();
+  assert.deepEqual(board.routes, ["/ko/login"]);
+  assert.equal(board.calls.length, 0);
+  for (const options of [{ code: "all" }, { code: "notice" }, { code: "algorithm" }, { pending: true }]) {
+    const readOnly = mount(() => assert.fail("unexpected lookup"), false, { authenticated: false, ...options });
+    assert.equal(readOnly.find(({ props }) => props.children === "board.newPost"), undefined);
+  }
 });

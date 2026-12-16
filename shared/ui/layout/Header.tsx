@@ -3,12 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import axios from "axios";
-import { Button, Dropdown, type MenuProps } from "antd";
-import { BellOutlined, EyeInvisibleOutlined, EyeOutlined, FallOutlined, MutedOutlined, ReloadOutlined, RiseOutlined, SoundOutlined, UnorderedListOutlined, UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Dropdown, theme, type MenuProps } from "antd";
+import { BellOutlined, EyeInvisibleOutlined, EyeOutlined, FallOutlined, LogoutOutlined, MutedOutlined, ReloadOutlined, RiseOutlined, SoundOutlined, UnorderedListOutlined, UserOutlined } from "@ant-design/icons";
 import { usePathname } from "next/navigation";
 import { logoutWebSession, restoreWebSession } from "@/domain/auth/services/webAuthSession";
-import { isUnauthorized, refreshAccessToken } from "@/shared/api/axiosRequest";
 import {
   detectNotificationRuntime,
   type NotificationRuntime,
@@ -60,8 +58,8 @@ export function Header({
   const setSoundEnabled = useNotificationStore((state) => state.setSoundEnabled);
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
+  const { token } = theme.useToken();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
-  const [isTestingRefresh, setIsTestingRefresh] = useState(false);
   const [notificationModalRuntime, setNotificationModalRuntime] = useState<
     Exclude<NotificationRuntime, "ANDROID_APP"> | null
   >(null);
@@ -72,25 +70,6 @@ export function Header({
       iosBridge: window.TimingIOS,
       navigator,
     });
-
-
-  const handleRefreshTest = async () => {
-    if (isTestingRefresh) return;
-    const session = useAuthStore.getState();
-
-    try {
-      setIsTestingRefresh(true);
-      await refreshAccessToken();
-      showToast("토큰 갱신 성공");
-    } catch (error) {
-      const current = useAuthStore.getState();
-      if (isUnauthorized(error) && current.sessionVersion === session.sessionVersion) current.clearSession();
-      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-      showToast(status ? `토큰 갱신 실패 (HTTP ${status})` : "토큰 갱신 실패");
-    } finally {
-      setIsTestingRefresh(false);
-    }
-  };
 
   const handleToggleSound = async () => {
     if (soundEnabled) {
@@ -145,10 +124,17 @@ export function Header({
   };
 
   const userMenu: MenuProps["items"] = authStatus === "authenticated"
-    ? [{ key: "nickname", type: "group", label: <span className="block max-w-44 truncate" title={user?.nickName}>{user?.nickName ? `${user.nickName}님` : "로그인됨"}</span>, children: [
-        { key: "logout", label: "로그아웃", onClick: () => setLogoutModalOpen(true) },
-        ...(process.env.NODE_ENV === "development" ? [{ key: "refresh", label: "refresh", disabled: isTestingRefresh, onClick: () => void handleRefreshTest() }] : []),
-      ] }]
+    ? [
+        { key: "profile", type: "group", label: <div className="flex items-center gap-2 pb-2 pt-1">
+          <Avatar size={40} icon={<UserOutlined />} style={{ backgroundColor: token.colorPrimaryBg, color: token.colorPrimaryText }} />
+          <div className="min-w-0 leading-tight">
+            <span className="block truncate text-sm font-semibold" style={{ color: token.colorText }} title={user?.nickName}>{user?.nickName || "로그인됨"}</span>
+            <span className="mt-1 block text-sm" style={{ color: token.colorTextSecondary }}>일반 회원</span>
+          </div>
+        </div> },
+        { key: "profile-divider", type: "divider" },
+        { key: "logout", label: "로그아웃", icon: <LogoutOutlined />, onClick: () => setLogoutModalOpen(true) },
+      ]
     : authStatus === "unavailable"
       ? [{ key: "retry", label: "로그인 확인 재시도", onClick: () => void restoreWebSession() }]
       : authStatus === "checking" || authStatus === "signingOut"
@@ -198,8 +184,8 @@ export function Header({
       </div>
 
       <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-3">
-        <Dropdown trigger={["click"]} menu={{ items: userMenu }} placement="bottomRight">
-          <Button type="text" className="min-h-11 min-w-11" aria-label="사용자 메뉴" aria-haspopup="menu" icon={<UserOutlined className="text-[22px]" />} />
+        <Dropdown trigger={["click"]} menu={{ items: userMenu, style: authStatus === "authenticated" ? { width: 210, padding: 8, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG } : undefined }} placement="bottomRight">
+          <Button type="text" className="min-h-11 min-w-11" aria-label="사용자 메뉴" aria-haspopup="menu" icon={<UserOutlined style={{ fontSize: 22 }} />} />
         </Dropdown>
       </div>
 
@@ -216,6 +202,11 @@ export function Header({
           {iconsVisible ? <EyeOutlined aria-hidden="true" /> : <EyeInvisibleOutlined aria-hidden="true" />}
           <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>{iconsVisible ? "아이콘 표시" : "아이콘 숨김"}</span>
         </button>
+        <button type="button" disabled={!refreshTarget} onClick={handleRefresh} aria-label="새로고침" title="새로고침"
+          className={`${iconButton} ${iconColor(Boolean(refreshTarget))}`}>
+          <ReloadOutlined aria-hidden="true" />
+          <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>새로고침</span>
+        </button>
         <button type="button" onClick={handleNotificationClick} aria-label={notificationLabel} title={notificationLabel}
           aria-pressed={isAndroidApp ? androidNotificationEnabled : undefined}
           className={`${iconButton} ${iconColor(androidNotificationEnabled)}`}>
@@ -226,11 +217,6 @@ export function Header({
           aria-pressed={soundEnabled} className={`${iconButton} ${iconColor(soundEnabled)}`}>
           {soundEnabled ? <SoundOutlined aria-hidden="true" /> : <MutedOutlined aria-hidden="true" />}
           <span aria-hidden="true" className={iconLabel}>{soundLabel}</span>
-        </button>
-        <button type="button" disabled={!refreshTarget} onClick={handleRefresh} aria-label="새로고침" title="새로고침"
-          className={`${iconButton} ${iconColor(Boolean(refreshTarget))}`}>
-          <ReloadOutlined aria-hidden="true" />
-          <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>새로고침</span>
         </button>
       </div>
 

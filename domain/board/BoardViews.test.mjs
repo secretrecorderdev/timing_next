@@ -6,14 +6,17 @@ import vm from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import * as content from "./boardContent.ts";
+import * as routes from "./boardRoutes.ts";
 
 function render(name, props) {
-  const source = new URL("./BoardViews.tsx", import.meta.url);
+  const source = new URL("./BoardParityViews.tsx", import.meta.url);
   assert.ok(existsSync(source), "Board views are not implemented");
   const { outputText } = ts.transpileModule(readFileSync(source, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   });
-  const context = { exports: {}, require: createRequire(import.meta.url) };
+  const load = createRequire(import.meta.url);
+  const context = { exports: {}, require: (id) => ({ "./boardContent": content, "./boardRoutes": routes, "./boardListNavigation": {} })[id] ?? load(id) };
   vm.runInNewContext(outputText, context);
   return renderToStaticMarkup(createElement(context.exports[name], { t: (key) => key, ...props }));
 }
@@ -23,13 +26,34 @@ const row = {
   createdAt: '2026-01-02T09:30:01', commentCount: 4, viewCount: 20, likeCount: 2, secret: true, notice: true,
 };
 
-test("post rows render title as text with mobile metadata below and separate desktop columns", () => {
-  const html = render("PostRows", { items: [row], openPost() {} });
+test("post cards render a real detail link, a preview, and responsive metadata after the title", () => {
+  const html = render("PostRows", { items: [row], locale: "en", code: "free", boardName: "Free" });
   assert.doesNotMatch(html, /<img/);
-  assert.match(html, /&lt;img[^]*board\.secret[^]*board\.pinned[^]*class="[^" ]*(?: [^"]*)?sm:hidden"[^]*2026-01-02 09:30[^]*Ada/);
-  assert.match(html, /sm:contents/);
-  assert.match(html, /board\.comments/);
-  assert.match(html, /board\.views/);
+  assert.match(html, /href="\/en\/board\/detail\/free\/4"[^]*>Free<[^]*anticon-lock[^]*&lt;img[^]*not shown[^]*data-testid="board-post-metadata"[^]*2026-01-02 09:30[^]*Ada[^]*board\.commentCount[^]*board\.viewCount/);
+  assert.match(html, /sm:flex-row/);
+});
+
+test("aggregate rows link to their original board and show colored category tags", () => {
+  const html = render("PostRows", { items: [{ ...row, boardCode: "trade", boardName: "Trades", notice: false }], locale: "en", code: "all", boardName: "All" });
+  assert.match(html, /href="\/en\/board\/detail\/trade\/4"/);
+  assert.match(html, /ant-tag-solid[^>]*background-color:#4B9F85;color:#FFFFFF[^>]*>Trades<\/span>/);
+  assert.match(html, /anticon-lock/);
+  assert.match(html, /<h2[^>]*text-\(--foreground\)[^>]*group-hover:text-primary[^>]*>/);
+});
+
+test("masked posts retain their category and lock without displaying private fields", () => {
+  const html = render("PostRows", { items: [{ ...row, masked: true, boardCode: "free", boardName: "Free" }], locale: "en", code: "all", boardName: "All" });
+  assert.match(html, />Free<[^]*anticon-lock[^]*board\.maskedTitle[^]*board\.maskedPreview/);
+  assert.doesNotMatch(html, /&lt;img|not shown|Ada|board\.commentCount/);
+  assert.doesNotMatch(html, /<a\b|tabindex=/i);
+});
+
+test("solid title tags render the exact category colors and white text", () => {
+  const colors = { all: "#858D9B", notice: "#D65C60", algorithm: "#6485C4", trade: "#4B9F85", free: "#8C76BD", inquiry: "#BC8749" };
+  for (const [code, color] of Object.entries(colors)) {
+    const html = render("PostTitleTags", { code, boardName: code, notice: false, secret: false });
+    assert.match(html, new RegExp(`ant-tag-solid[^>]*background-color:${color};color:#FFFFFF[^>]*>${code}</span>`));
+  }
 });
 
 test("comments preserve reply context and hide deleted content and actions", () => {
@@ -45,7 +69,7 @@ test("comment actions follow server capabilities and replies do not get nested r
   const reply = { ...root, commentId: 2, parentCommentId: 1, content: 'Reply', canEdit: false };
   const props = { items: [root, reply], act() {} };
   const authenticated = render("CommentRows", { ...props, canInteract: true });
-  assert.equal((authenticated.match(/<button[^>]*><span>board\.reply</g) ?? []).length, 1);
-  assert.equal((authenticated.match(/>board\.edit</g) ?? []).length, 1);
+  assert.equal((authenticated.match(/>board\.reply</g) ?? []).length, 1);
+  assert.equal((authenticated.match(/aria-label="board\.editComment"/g) ?? []).length, 1);
   assert.doesNotMatch(render("CommentRows", { ...props, canInteract: false }), /<button/);
 });

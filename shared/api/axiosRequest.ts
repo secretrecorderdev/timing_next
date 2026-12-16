@@ -7,10 +7,12 @@ export interface ApiRequestOptions<TBody = unknown>
   method?: Method;
   body?: TBody;
   skipAuthRefresh?: boolean;
+  skipBearer?: boolean;
 }
 
 type AuthRequestConfig = InternalAxiosRequestConfig & {
   skipAuthRefresh?: boolean;
+  skipBearer?: boolean;
   _retried?: boolean;
   _sessionVersion?: number;
   _sentAccessToken?: string;
@@ -67,7 +69,7 @@ export async function revokeRefreshCookie(): Promise<void> {
 apiClient.interceptors.request.use((request) => {
   const config: AuthRequestConfig = request;
   const url = config.url ?? "";
-  if (typeof window === "undefined" || config.baseURL !== clientOptions.baseURL || !url.startsWith("/")
+  if (config.skipBearer || typeof window === "undefined" || config.baseURL !== clientOptions.baseURL || !url.startsWith("/")
     || url.startsWith("//") || url.includes("\\") || publicAuthPaths.has(url.split(/[?#]/, 1)[0])) return config;
 
   const session = useAuthStore.getState();

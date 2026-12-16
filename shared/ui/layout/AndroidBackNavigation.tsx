@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { getBoardBackTarget } from "@/domain/board/boardRoutes";
+import { handleBoardDraftBack } from "@/domain/board/useDiscardBoardDraft";
+
 import { handleAndroidBack } from "@/shared/lib/androidBackNavigation";
 import { closeTopmostCommonModal } from "@/shared/lib/commonModalBackStack";
 import { detectNotificationRuntime } from "@/shared/lib/notificationRuntime";
@@ -29,6 +32,12 @@ export default function AndroidBackNavigation() {
     }
 
     const handleBack = () => {
+      const target = getBoardBackTarget(pathname);
+      if (target) {
+        if (closeTopmostCommonModal() || handleBoardDraftBack()) return;
+        router.replace(target);
+        return;
+      }
       handleAndroidBack({
         closeTopmostModal: closeTopmostCommonModal,
         pathname,
