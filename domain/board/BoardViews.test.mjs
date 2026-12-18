@@ -48,6 +48,17 @@ test("masked posts retain their category and lock without displaying private fie
   assert.doesNotMatch(html, /<a\b|tabindex=/i);
 });
 
+test("new badge immediately follows the visible title in aggregate and category lists", () => {
+  for (const code of ["all", "free"]) {
+    const props = { code, locale: "en", boardName: "Free" };
+    const post = { ...row, title: "Fresh title", boardCode: "free", boardName: "Free", recent: true };
+    assert.match(render("PostRows", { ...props, items: [post] }), /Fresh title<\/span><span[^>]*aria-label="board\.newPost"[^>]*>N<\/span><\/h2>/);
+    for (const item of [{ ...post, recent: false }, { ...post, masked: true }]) {
+      assert.doesNotMatch(render("PostRows", { ...props, items: [item] }), /aria-label="board\.newPost"/);
+    }
+  }
+});
+
 test("solid title tags render the exact category colors and white text", () => {
   const colors = { all: "#858D9B", notice: "#D65C60", algorithm: "#6485C4", trade: "#4B9F85", free: "#8C76BD", inquiry: "#BC8749" };
   for (const [code, color] of Object.entries(colors)) {

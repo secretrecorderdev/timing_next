@@ -19,6 +19,7 @@ export interface PostSummary {
   updatedAt?: string;
   authorNickname: string | null;
   createdAt: string;
+  recent?: boolean;
   commentCount: number;
   viewCount: number;
   likeCount: number;
@@ -72,6 +73,14 @@ const comments = (code: BoardCode, id: number) => `${post(code, id)}/comments`;
 
 export function getBoards(signal?: AbortSignal) {
   return request<Board[]>("/boards", { method: "GET", signal });
+}
+
+export async function getRecentPublicPostCount(since: number | null, signal?: AbortSignal) {
+  const { count } = await request<{ count: number }>("/boards/recent-post-count", {
+    method: "GET", skipBearer: true, signal, params: since === null ? undefined : { since },
+  });
+  if (!Number.isSafeInteger(count) || count < 0) throw new Error("Invalid recent post count");
+  return count;
 }
 
 export function getPosts(code: BoardCode, page: number, signal?: AbortSignal, publicOnly = false) {

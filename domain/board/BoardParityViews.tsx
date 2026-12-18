@@ -54,9 +54,12 @@ export function PostRows({ items, locale, code, boardName, t }: {
           <div className="min-w-0 w-full sm:flex-1">
             <div className="flex items-center gap-2">
               <PostTitleTags code={category} boardName={code === "all" ? item.boardName : boardName} notice={item.notice && !item.secret} secret={false} t={t} />
-              <h2 className="min-w-0 truncate text-base font-semibold text-(--foreground) group-hover:text-primary group-focus-visible:text-primary sm:text-lg">
-                {item.secret && <LockOutlined className="me-1" aria-label={t("board.secret")} />}
-                {item.masked ? t("board.maskedTitle") : item.title}
+              <h2 className="flex min-w-0 items-center gap-[6px] text-base font-semibold text-(--foreground) group-hover:text-primary group-focus-visible:text-primary sm:text-lg">
+                <span className="min-w-0 truncate">
+                  {item.secret && <LockOutlined className="me-1" aria-label={t("board.secret")} />}{item.masked ? t("board.maskedTitle") : item.title}
+                </span>
+                {!item.masked && item.recent === true && <span aria-label={t("board.newPost")}
+                  className="inline-flex h-[15px] shrink-0 items-center rounded-[3px] bg-[#F97316] px-1 text-[10px] leading-none text-white">N</span>}
               </h2>
             </div>
             <p className="mt-1 line-clamp-2 text-sm leading-6 text-(--ant-color-text-secondary) [overflow-wrap:anywhere]">{item.masked ? t("board.maskedPreview") : boardPreview(item.contentPreview, item.contentFormat) || t("board.noPreview")}</p>

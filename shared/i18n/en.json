@@ -70,6 +70,7 @@
     "writeSignIn": "You need to sign up or log in to write a post.",
     "moveToLogin": "Go to login",
     "maskedTitle": "This is a private post.",
+    "newPost": "New post",
     "maskedPreview": "Only the author and administrators can view it.",
     "secretDescription": "Only administrators and the author can view this post.",
     "pinned": "Pinned",
@@ -111,6 +112,30 @@
     "saveError": "We couldn't save your choices. Please try again.",
     "changed": "The terms have changed. Review and accept the updated documents.",
     "logoutError": "Signed out of this browser, but we couldn't end the server session."
+  },
+  "mypage": {
+    "title": "My page",
+    "profile": "Profile",
+    "email": "Email",
+    "provider": "Sign-in method",
+    "memberType": "Member type",
+    "member": "Member",
+    "joined": "Joined",
+    "nickname": "Nickname",
+    "nicknameReserved": "This nickname contains a reserved word.",
+    "marketing": "Marketing preferences",
+    "marketingEmail": "Receive marketing emails",
+    "marketingPush": "Receive marketing push notifications",
+    "agreements": "Agreement history",
+    "noAgreements": "No agreement history.",
+    "agreed": "Agreed",
+    "notAgreed": "Declined or withdrawn",
+    "withdraw": "Delete account",
+    "withdrawWarning": "This signs you out on every device. Posts and comments remain attributed to a deleted user. The account cannot be restored.",
+    "reason": "Reason (optional)",
+    "saved": "Saved.",
+    "withdrawError": "Could not delete the account. Please try again.",
+    "loginRequired": "Sign in to view your account."
   },
   "auth": {
     "login": {

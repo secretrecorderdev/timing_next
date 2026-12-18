@@ -26,6 +26,7 @@ for (const [path, visible] of [
     const noop = () => null;
     let toggled = false;
     const state = { status: "authenticated", user: { nickName: "토버" }, tradeTypeFilter: "short", viewMode: "detailed", cycleTradeTypeFilter: () => { cycled = true; }, toggleViewMode: () => { toggled = true; } };
+    let storedNickname = "토버";
     const useStore = (select) => select ? select(state) : {};
     const context = {
       exports: {},
@@ -35,6 +36,8 @@ for (const [path, visible] of [
         if (id === "next/navigation") return { usePathname: () => path };
         if (id === "antd") return { Avatar: "Avatar", Button: "Button", Dropdown: "Dropdown", theme: { useToken: () => ({ token: {} }) } };
         if (id === "@ant-design/icons") return new Proxy({}, { get: (_, name) => name });
+        if (id === "@tanstack/react-query") return { useQuery: ({ enabled }) => ({ data: enabled ? { nickname: storedNickname } : undefined }) };
+        if (id.endsWith("/nicknameApi")) return { getNicknameScope: () => "member-session", getBoardNickname: noop };
         if (id.endsWith("/pageRefresh")) return { getPageRefreshTarget };
         if (id.includes("/store/")) return new Proxy({}, { get: () => useStore });
         return new Proxy({ default: noop }, { get: (target, key) => target[key] ?? noop });
@@ -43,6 +46,7 @@ for (const [path, visible] of [
     vm.runInNewContext(outputText, context);
     const tree = getNodes(context.exports.Header());
     const toolbar = tree.find((node) => node.props?.["aria-label"] === "기능 메뉴");
+    assert.match(toolbar.props.className, /sm:grid-cols-\[repeat\(3,2\.75rem\)_auto_auto\]/);
     const buttons = getNodes(toolbar).filter((node) => node.type === "button");
     assert.equal(buttons.length, 5);
     const [button, iconToggle] = buttons;
@@ -54,15 +58,27 @@ for (const [path, visible] of [
     if (path === "/ko/timing") {
       const { props } = tree.find((node) => node.type === "Dropdown");
       assert.equal(props.children.props.icon.props.style.fontSize, 22);
-      const [profile, divider, mypage, mypageDivider, logout] = props.menu.items;
+      const [profile, divider, mypage, logoutDivider, logout] = props.menu.items;
       const profileNodes = getNodes(profile.label);
       assert.ok(profileNodes.some((node) => node.type === "Avatar"));
-      assert.ok(profileNodes.some((node) => node.props?.children === "토버"));
+      assert.ok(profileNodes.some((node) => node.props?.children === "토버님"));
+      for (const [user, expected] of [
+        [{ displayNickname: "  타이밍  ", nickName: "토버" }, "타이밍님"],
+        [{ nickName: "Google 이름" }, "회원님"],
+      ]) {
+        storedNickname = null;
+        state.user = user;
+        const dropdown = getNodes(context.exports.Header()).find((node) => node.type === "Dropdown");
+        assert.ok(getNodes(dropdown.props.menu.items[0].label).some((node) => node.props?.children === expected));
+      }
       assert.ok(profileNodes.some((node) => node.props?.children === "일반 회원"));
       assert.equal(divider.type, "divider");
+      assert.equal(mypage.label.props.href, "/ko/mypage");
+      assert.equal(mypage.icon.type, "IdcardOutlined");
+      assert.equal(logoutDivider.type, "divider");
       assert.equal(logout.icon.type, "LogoutOutlined");
       assert.equal(logout.label, "로그아웃");
-      assert.equal(props.menu.items.length, 3);
+      assert.equal(props.menu.items.length, 5);
     }
     if (visible) {
       assert.ok(button.props.className.includes("text-purple-600"));

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Avatar, Button, Dropdown, theme, type MenuProps } from "antd";
-import { BellOutlined, EyeInvisibleOutlined, EyeOutlined, FallOutlined, LogoutOutlined, MutedOutlined, ReloadOutlined, RiseOutlined, SoundOutlined, UnorderedListOutlined, UserOutlined } from "@ant-design/icons";
+import { BellOutlined, EyeInvisibleOutlined, EyeOutlined, FallOutlined, IdcardOutlined, LogoutOutlined, MutedOutlined, ReloadOutlined, RiseOutlined, SoundOutlined, UnorderedListOutlined, UserOutlined } from "@ant-design/icons";
 import { usePathname } from "next/navigation";
 import { logoutWebSession, restoreWebSession } from "@/domain/auth/services/webAuthSession";
+import { getBoardNickname, getNicknameScope } from "@/domain/board/api/nicknameApi";
 import {
   detectNotificationRuntime,
   type NotificationRuntime,
@@ -58,6 +60,17 @@ export function Header({
   const setSoundEnabled = useNotificationStore((state) => state.setSoundEnabled);
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
+  const nicknameScope = useAuthStore(getNicknameScope);
+  const nickname = useQuery({
+    queryKey: ["header-board-nickname", nicknameScope],
+    queryFn: ({ signal }) => getBoardNickname(nicknameScope!, signal),
+    enabled: nicknameScope !== null && user?.displayNickname === undefined,
+    gcTime: 0,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const displayNickname = (user?.displayNickname === undefined ? nickname.data?.nickname : user.displayNickname)?.trim();
+  const greeting = displayNickname ? `${displayNickname}님` : "회원님";
   const { token } = theme.useToken();
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [notificationModalRuntime, setNotificationModalRuntime] = useState<
@@ -128,11 +141,13 @@ export function Header({
         { key: "profile", type: "group", label: <div className="flex items-center gap-2 pb-2 pt-1">
           <Avatar size={40} icon={<UserOutlined />} style={{ backgroundColor: token.colorPrimaryBg, color: token.colorPrimaryText }} />
           <div className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-semibold" style={{ color: token.colorText }} title={user?.nickName}>{user?.nickName || "로그인됨"}</span>
+            <span className="block truncate text-sm font-semibold" style={{ color: token.colorText }} title={greeting}>{greeting}</span>
             <span className="mt-1 block text-sm" style={{ color: token.colorTextSecondary }}>일반 회원</span>
           </div>
         </div> },
         { key: "profile-divider", type: "divider" },
+        { key: "mypage", label: <Link href={`${localePrefix}/mypage`}>{localePrefix === "/en" ? "My page" : "마이페이지"}</Link>, icon: <IdcardOutlined /> },
+        { key: "logout-divider", type: "divider" },
         { key: "logout", label: "로그아웃", icon: <LogoutOutlined />, onClick: () => setLogoutModalOpen(true) },
       ]
     : authStatus === "unavailable"
@@ -189,7 +204,7 @@ export function Header({
         </Dropdown>
       </div>
 
-      <div role="group" aria-label="기능 메뉴" className="col-span-2 row-start-2 grid grid-cols-5 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:grid-cols-[repeat(5,minmax(56px,1fr))]">
+      <div role="group" aria-label="기능 메뉴" className="col-span-2 row-start-2 grid grid-cols-5 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:grid-cols-[repeat(3,2.75rem)_auto_auto]">
         <button type="button" disabled={!canFilter} onClick={cycleTradeTypeFilter}
           aria-label={`거래 유형: ${filterLabel} (${filterTitle})`} title={filterTitle}
           className={`${iconButton} ${filter === "buy" ? "text-red-600" : filter === "short" ? "text-purple-600" : "text-gray-500"}`}>

@@ -9,7 +9,7 @@ interface LoginMeta {
   newConnection: boolean;
 }
 
-type SessionUser = Pick<AuthUser, "userId" | "userUuid" | "provider"> & Partial<AuthUser>;
+type SessionUser = Pick<AuthUser, "userId" | "userUuid" | "provider"> & Partial<AuthUser> & { displayNickname?: string | null };
 type AuthStatus = "checking" | "authenticated" | "anonymous" | "unavailable" | "signingOut";
 type ProfileCache = { user: SessionUser | null; loginMeta: LoginMeta | null };
 const storageKey = "timing-auth";
@@ -50,6 +50,7 @@ interface AuthState extends ProfileCache {
   setLogin: (user: AuthUser, token: AuthToken, loginMeta: LoginMeta, options?: { offerBoardNickname?: boolean }) => void;
   confirmRestoredUser: (identity: AuthenticatedUserResponse) => void;
   setToken: (token: AuthToken) => void;
+  setDisplayNickname: (nickname: string | null) => void;
   setRestoreStatus: (status: "checking" | "unavailable") => void;
   clearSession: (status?: "anonymous" | "signingOut") => void;
   beginLogout: () => void;
@@ -86,6 +87,8 @@ export const useAuthStore = create<AuthState>()(
         };
       }),
       setToken: (token) => set({ token }),
+      setDisplayNickname: (displayNickname) => set((state) => state.status === "authenticated" && state.user
+        ? { user: { ...state.user, displayNickname } } : state),
       setRestoreStatus: (status) => set({ status, token: null }),
       clearSession: (status = "anonymous") => {
         set((state) => ({ user: null, token: null, loginMeta: null, status, sessionVersion: state.sessionVersion + 1, pendingGoogleNickname: false }));

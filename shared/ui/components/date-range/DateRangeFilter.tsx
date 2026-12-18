@@ -22,6 +22,10 @@ interface DateRangeFilterProps {
   onChangeRange: (startDate: string, endDate: string) => void;
 }
 
+const dateInput = "h-9 w-full min-w-0 cursor-pointer rounded-lg border border-[#D1D5DB] px-2 text-sm outline-none focus:border-primary sm:h-11 sm:px-3 sm:text-base";
+const selectedPeriod = "aria-pressed:bg-emerald-50 aria-pressed:text-primary-active!";
+const periodButton = "inline-flex h-9 min-w-11 items-center justify-center whitespace-nowrap rounded-lg! px-2.5! py-0! text-xs! font-semibold focus-visible:outline-2 focus-visible:outline-primary sm:px-4! sm:text-sm!";
+
 export function DateRangeFilter({
   startDate,
   endDate,
@@ -116,34 +120,34 @@ export function DateRangeFilter({
   };
 
   return (
-    <section className="mb-4 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-      <div className="grid grid-cols-2 gap-2 pb-1">
-        <label className="flex min-w-0 flex-col gap-1 text-sm text-gray-600">
-          <span className="ml-1 font-medium text-gray-800">시작일</span>
+    <section className="timing-date-filter mb-4 rounded-xl border border-[#E5E7EB] bg-white p-3">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="ml-1 font-medium">시작일</span>
           <input
             type="date"
             min={minDate}
             max={endInputValue || maxDate}
             value={startInputValue}
             onChange={(event) => handleDateChange("start", event.target.value)}
-            className="h-11 w-full min-w-0 cursor-pointer rounded-xl border border-gray-300 px-2 text-sm text-gray-900 outline-none transition focus:border-emerald-500 sm:px-3 sm:text-base"
+            className={dateInput}
           />
         </label>
 
-        <label className="flex min-w-0 flex-col gap-1 text-sm text-gray-600">
-          <span className="ml-1 font-medium text-gray-800">종료일</span>
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span className="ml-1 font-medium">종료일</span>
           <input
             type="date"
             min={startInputValue || minDate}
             max={maxDate}
             value={endInputValue}
             onChange={(event) => handleDateChange("end", event.target.value)}
-            className="h-11 w-full min-w-0 cursor-pointer rounded-xl border border-gray-300 px-2 text-sm text-gray-900 outline-none transition focus:border-emerald-500 disabled:bg-gray-100 disabled:text-gray-400 sm:px-3 sm:text-base"
+            className={dateInput}
           />
         </label>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
         {(Object.keys(rangePresetLabels) as RangePreset[]).map((preset) => {
           const isSelected = selectedPreset === preset;
 
@@ -151,9 +155,10 @@ export function DateRangeFilter({
             <div key={preset} className="flex items-center gap-1.5 sm:gap-2">
               <Button
                 size="sm"
-                variant={isSelected ? "filled" : "outline"}
-                color={isSelected ? "success" : "muted"}
-                className="rounded-full px-2! py-1! text-xs! whitespace-nowrap sm:px-4! sm:py-1.5! sm:text-sm!"
+                variant="outline"
+                color="muted"
+                pressed={isSelected}
+                className={`${periodButton} ${selectedPeriod}`}
                 onClick={() => {
                   handlePresetClick(preset);
                 }}
@@ -176,15 +181,15 @@ export function DateRangeFilter({
                     aria-expanded={isYearMenuOpen}
                     aria-controls={yearMenuId}
                     onClick={() => setIsYearMenuOpen((open) => !open)}
-                    className="cursor-pointer rounded-full bg-transparent px-2 py-1 text-xs font-semibold whitespace-nowrap text-gray-500 outline-none transition hover:text-gray-600 active:text-gray-700 focus-visible:ring-2 focus-visible:ring-emerald-500 sm:px-4 sm:py-1.5 sm:text-sm"
+                    className={`${periodButton} cursor-pointer`}
                   >
-                    연도선택
+                    기간선택
                   </button>
                   {isYearMenuOpen && (
                     <div
                       id={yearMenuId}
                       aria-label="연도·반기 선택"
-                      className="absolute right-0 top-full z-30 mt-2 max-h-64 w-40 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-lg"
+                      className="absolute right-0 top-full z-30 mt-2 max-h-64 w-40 overflow-y-auto rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-sm"
                     >
                       {calendarOptions.map((option) => (
                         <button
@@ -197,7 +202,7 @@ export function DateRangeFilter({
                             setIsYearMenuOpen(false);
                             yearButtonRef.current?.focus();
                           }}
-                          className={`block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-emerald-50 focus-visible:bg-emerald-50 ${selectedCalendarOption === option.value ? "bg-emerald-50 font-semibold text-emerald-600" : "text-gray-700"}`}
+                          className={`block min-h-11 w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-primary ${selectedPeriod}`}
                         >
                           {option.label}
                         </button>

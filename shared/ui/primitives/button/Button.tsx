@@ -10,6 +10,7 @@ interface ButtonProps {
   size?: ButtonSize;
   variant?: ButtonVariant;
   disabled?: boolean;
+  pressed?: boolean;
   onClick?: () => void;
   className?: string;
   children: React.ReactNode;
@@ -20,6 +21,7 @@ export function Button({
   size = "md",
   variant = "filled",
   disabled = false,
+  pressed,
   onClick,
   children,
   className,
@@ -66,6 +68,7 @@ export function Button({
     <button
       type="button"
       disabled={disabled}
+      aria-pressed={pressed}
       onClick={onClick}
       className={clsx(base, sizeClasses[size], textClass, bgClass, borderClass, {
         "opacity-50 cursor-not-allowed": disabled,

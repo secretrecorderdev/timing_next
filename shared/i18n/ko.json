@@ -68,6 +68,7 @@
     "viewCount": "조회 {{count}}",
     "secret": "비밀글",
     "maskedTitle": "비밀글입니다.",
+    "newPost": "새 글",
     "maskedPreview": "작성자와 관리자만 열람할 수 있습니다.",
     "secretDescription": "관리자와 본인만 확인 할 수 있는 글 입니다.",
     "pinned": "고정",
@@ -111,6 +112,30 @@
     "saveError": "동의 내용을 저장하지 못했습니다. 다시 시도해 주세요.",
     "changed": "약관이 변경되었습니다. 변경된 약관을 확인하고 동의해 주세요.",
     "logoutError": "이 브라우저에서 로그아웃했지만 서버 세션은 종료하지 못했습니다."
+  },
+  "mypage": {
+    "title": "마이페이지",
+    "profile": "내 정보",
+    "email": "이메일",
+    "provider": "로그인 방식",
+    "memberType": "회원 유형",
+    "member": "일반 회원",
+    "joined": "가입일",
+    "nickname": "닉네임",
+    "nicknameReserved": "사용할 수 없는 단어가 포함된 닉네임입니다.",
+    "marketing": "마케팅 수신 동의",
+    "marketingEmail": "이메일 수신 동의",
+    "marketingPush": "푸시 수신 동의",
+    "agreements": "약관 동의 내역",
+    "noAgreements": "동의 내역이 없습니다.",
+    "agreed": "동의",
+    "notAgreed": "미동의 또는 철회",
+    "withdraw": "회원 탈퇴",
+    "withdrawWarning": "탈퇴하면 모든 기기에서 로그아웃됩니다. 게시글과 댓글은 탈퇴한 사용자로 표시되며 계정은 복구할 수 없습니다.",
+    "reason": "탈퇴 사유 (선택)",
+    "saved": "저장했습니다.",
+    "withdrawError": "탈퇴를 처리하지 못했습니다. 다시 시도해 주세요.",
+    "loginRequired": "마이페이지를 보려면 로그인해 주세요."
   },
   "auth": {
     "login": {
