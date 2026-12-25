@@ -38,6 +38,24 @@ test("resolves native query responses by request id", async () => {
   assert.equal(await enabledPromise, true);
 });
 
+test("reads the installed app version and rejects unsupported or invalid replies", async () => {
+  const transport = new FakeTransport();
+  const bridge = createTimingAndroidBridgeClient(transport, 100);
+  const version = bridge.getAppVersion();
+  const request = JSON.parse(transport.sent[0]);
+  assert.equal(request.method, "getAppVersion");
+  transport.respond({ id: request.id, ok: true, result: "20261219" });
+  assert.equal(await version, "20261219");
+  for (const result of [" ", 20261219, "1\n2"]) {
+    const invalid = bridge.getAppVersion();
+    transport.respond({ id: JSON.parse(transport.sent.at(-1)!).id, ok: true, result });
+    await assert.rejects(invalid, { code: "invalid_app_version" });
+  }
+  const legacy = bridge.getAppVersion();
+  transport.respond({ id: JSON.parse(transport.sent.at(-1)!).id, ok: false, error: "unsupported_method" });
+  await assert.rejects(legacy, { code: "unsupported_method" });
+});
+
 test("sends notification updates and finish commands", async () => {
   const transport = new FakeTransport();
   const bridge = createTimingAndroidBridgeClient(transport, 100);

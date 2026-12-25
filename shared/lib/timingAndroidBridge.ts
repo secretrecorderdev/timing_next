@@ -5,6 +5,7 @@ export interface TimingAndroidTransport {
 
 export interface TimingAndroidBridgeClient {
   getPlatform(): Promise<"ANDROID">;
+  getAppVersion(): Promise<string>;
   signInWithGoogle(): Promise<string>;
   getNotificationEnabled(): Promise<boolean>;
   setNotificationEnabled(enabled: boolean): Promise<void>;
@@ -13,6 +14,7 @@ export interface TimingAndroidBridgeClient {
 
 type BridgeMethod =
   | "getPlatform"
+  | "getAppVersion"
   | "signInWithGoogle"
   | "getNotificationEnabled"
   | "setNotificationEnabled"
@@ -116,6 +118,13 @@ export function createTimingAndroidBridgeClient(
 
   return {
     getPlatform: () => request<"ANDROID">("getPlatform"),
+    getAppVersion: async () => {
+      const result = await request<unknown>("getAppVersion");
+      if (typeof result !== "string" || result.length > 100 || /\p{Cc}/u.test(result) || !result.trim()) {
+        throw new TimingAndroidBridgeError("invalid_app_version");
+      }
+      return result.trim();
+    },
     signInWithGoogle: async () => {
       const result = await request<{ idToken?: unknown } | null>("signInWithGoogle");
       if (typeof result?.idToken !== "string" || !result.idToken.trim()) {

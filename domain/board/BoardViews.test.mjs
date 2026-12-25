@@ -26,6 +26,20 @@ const row = {
   createdAt: '2026-01-02T09:30:01', commentCount: 4, viewCount: 20, likeCount: 2, secret: true, notice: true,
 };
 
+test("post detail preserves bare table markup inside a dedicated scroll container", () => {
+  const table = '<table class="source" style="width:999px"><thead><tr><th>종목</th></tr></thead><tbody><tr><td id="source"><span style="color:#e5484d">삼성전자</span></td></tr></tbody></table>';
+  const html = render("BoardContent", { content: `<p>요약</p>${table}<p>다음 문단</p>`, format: "HTML", kind: "post" });
+  assert.match(html, /<p>요약<\/p><div class="board-table-scroll" tabindex="0"><table><thead><tr><th>종목<\/th><\/tr><\/thead><tbody><tr><td><span style="color:#e5484d">삼성전자<\/span><\/td><\/tr><\/tbody><\/table><\/div><p>다음 문단<\/p>/);
+  assert.doesNotMatch(html, /class="source"|id="source"|999px/);
+});
+
+test("table markup is still excluded from comments, editor HTML, and plain-text posts", () => {
+  const table = "<table><tr><td>종목</td></tr></table>";
+  assert.doesNotMatch(render("BoardContent", { content: table, format: "HTML", kind: "comment" }), /<table\b|board-table-scroll/);
+  assert.doesNotMatch(content.sanitizeBoardHtml(table, "post"), /<table\b/);
+  assert.match(render("BoardContent", { content: table, format: "TEXT", kind: "post" }), /&lt;table&gt;/);
+});
+
 test("post cards render a real detail link, a preview, and responsive metadata after the title", () => {
   const html = render("PostRows", { items: [row], locale: "en", code: "free", boardName: "Free" });
   assert.doesNotMatch(html, /<img/);

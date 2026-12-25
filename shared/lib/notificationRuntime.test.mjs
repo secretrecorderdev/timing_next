@@ -1,10 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { detectNotificationRuntime, GOOGLE_PLAY_URL } from "./notificationRuntime.ts";
+import { readFileSync } from "node:fs";
+import * as runtime from "./notificationRuntime.ts";
+const { detectNotificationRuntime, GOOGLE_PLAY_URL } = runtime;
 
-test("앱 바로가기는 타이밍 Google Play 페이지를 가리킨다", () => {
+test("앱스토어 가기는 타이밍 Google Play 페이지를 가리킨다", () => {
   assert.equal(GOOGLE_PLAY_URL, "https://play.google.com/store/apps/details?id=com.thetiming.the_timing&hl=ko");
+});
+
+test("앱 열기는 타이밍 앱을 실행하거나 Google Play로 이동한다", () => {
+  assert.equal(runtime.OPEN_TIMING_ANDROID_APP_URL, `intent://open#Intent;scheme=thetiming;package=com.thetiming.the_timing;S.browser_fallback_url=${encodeURIComponent(GOOGLE_PLAY_URL)};end`);
+});
+
+test("웹 매니페스트는 타이밍 Android 앱을 설치 조회 대상으로 선언한다", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../../public/timing.webmanifest", import.meta.url), "utf8"));
+  assert.deepEqual(manifest.related_applications, [{ platform: "play", id: "com.thetiming.the_timing" }]);
+});
+
+test("브라우저가 타이밍 Android 앱 설치를 확인했을 때만 앱 열기를 허용한다", async () => {
+  const timingApp = { platform: "play", id: "com.thetiming.the_timing" };
+  assert.equal(await runtime.isTimingAndroidInstalled({ async getInstalledRelatedApps() { return [timingApp]; } }), true);
+  assert.equal(await runtime.isTimingAndroidInstalled({ async getInstalledRelatedApps() { return [{ ...timingApp, platform: "webapp" }, { ...timingApp, id: "com.other" }]; } }), false);
+  assert.equal(await runtime.isTimingAndroidInstalled({ async getInstalledRelatedApps() { return []; } }), false);
+  assert.equal(await runtime.isTimingAndroidInstalled({}), false);
+  assert.equal(await runtime.isTimingAndroidInstalled({ async getInstalledRelatedApps() { throw new Error("unavailable"); } }), false);
 });
 
 const desktopNavigator = { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", platform: "Win32", maxTouchPoints: 0 };

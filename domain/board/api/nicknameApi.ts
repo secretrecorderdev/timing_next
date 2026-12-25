@@ -1,10 +1,7 @@
 import { apiRequest } from "@/shared/api/axiosRequest";
 import { useAuthStore } from "@/shared/store/useAuthStore";
 
-export interface BoardNickname {
-  nickname: string | null;
-  suggestedNickname: string | null;
-}
+import type { BoardNickname } from "../dto/boardNicknameDto";
 
 export function getNicknameScope({ status, user, sessionVersion }: ReturnType<typeof useAuthStore.getState>) {
   return status === "authenticated" && user ? JSON.stringify([user.userId, user.userUuid, sessionVersion]) : null;

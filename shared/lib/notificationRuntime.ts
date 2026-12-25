@@ -55,5 +55,21 @@ export function detectNotificationRuntime({
   return "DESKTOP_WEB";
 }
 
-export const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.thetiming.the_timing&hl=ko";
+const TIMING_ANDROID_PACKAGE = "com.thetiming.the_timing";
+export const GOOGLE_PLAY_URL = `https://play.google.com/store/apps/details?id=${TIMING_ANDROID_PACKAGE}&hl=ko`;
+export const OPEN_TIMING_ANDROID_APP_URL = `intent://open#Intent;scheme=thetiming;package=${TIMING_ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(GOOGLE_PLAY_URL)};end`;
 export const APP_STORE_URL = "https://apps.apple.com/kr/app/id6740599324";
+
+interface RelatedAppsNavigator {
+  getInstalledRelatedApps?: () => Promise<ReadonlyArray<{ platform?: string; id?: string }>>;
+}
+
+export async function isTimingAndroidInstalled(navigator: Navigator | RelatedAppsNavigator): Promise<boolean> {
+  try {
+    if (!("getInstalledRelatedApps" in navigator) || typeof navigator.getInstalledRelatedApps !== "function") return false;
+    const apps = await navigator.getInstalledRelatedApps();
+    return apps.some(({ platform, id }) => platform === "play" && id === TIMING_ANDROID_PACKAGE);
+  } catch {
+    return false;
+  }
+}

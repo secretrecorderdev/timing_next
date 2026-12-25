@@ -12,6 +12,12 @@ function setup(response = { code: "SUCCESS", data: { postId: 41 } }) {
   });
   const calls = [];
   const context = { exports: {}, require: (id) => {
+    if (id === "./boardEndpoints") {
+      const source = readFileSync(new URL("./boardEndpoints.ts", import.meta.url), "utf8");
+      const context = { exports: {} };
+      vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, context);
+      return context.exports;
+    }
     assert.equal(id, "@/shared/api/axiosRequest");
     return { apiRequest: async (path, options) => {
       calls.push([path, JSON.parse(JSON.stringify(options))]);

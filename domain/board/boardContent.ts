@@ -8,12 +8,22 @@ const imageData = /^data:image\/(?:png|jpeg|gif|webp|avif);base64,([A-Za-z0-9+/]
 export function isBoardImageAllowed(file: { type: string; size: number }) {
   return raster.test(file.type) && file.size > 0 && file.size <= MAX_BOARD_IMAGE_BYTES;
 }
+export function boardImageDataBytes(src: unknown) {
+  const match = typeof src === "string" ? src.match(imageData) : null;
+  if (!match || match[1].length % 4 !== 0) return null;
+  return match[1].length * 3 / 4 - (match[1].match(/=+$/)?.[0].length ?? 0);
+}
 export function isBoardHttpUrl(value: string) {
   try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; }
 }
 export function sanitizeBoardHtml(value: string, kind: ContentKind) {
+  return sanitize(value, kind, false);
+}
+
+function sanitize(value: string, kind: ContentKind, allowTables: boolean) {
   return sanitizeHtml(value, {
-    allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "strike", "ul", "ol", "li", "blockquote", "code", "pre", "span", "img", "hr", "h1", "h2", "h3", "h4", "h5", "h6", ...(kind === "post" ? ["a"] : [])],
+    allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "strike", "ul", "ol", "li", "blockquote", "code", "pre", "span", "img", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
+      ...(kind === "post" ? ["a"] : []), ...(allowTables ? ["table", "thead", "tbody", "tr", "th", "td"] : [])],
     allowedAttributes: { p: ["style"], span: ["style"], ol: ["start"], img: ["src", "alt"], a: ["href", "target", "rel"] },
     allowedStyles: { "*": {
       color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([0-9,.\s]+\)$/i],
@@ -28,14 +38,20 @@ export function sanitizeBoardHtml(value: string, kind: ContentKind) {
     },
     exclusiveFilter: ({ tag, attribs }) => {
       if (tag !== "img") return false;
-      const match = attribs.src?.match(imageData);
-      return !match || match[1].length % 4 !== 0 || (match[1].length * 3 / 4 - (match[1].match(/=+$/)?.[0].length ?? 0)) > MAX_BOARD_IMAGE_BYTES;
+      const bytes = boardImageDataBytes(attribs.src);
+      return bytes === null || bytes > MAX_BOARD_IMAGE_BYTES;
     },
   });
 }
 const escapeText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export function toBoardHtml(value: string, format: ContentFormat | undefined, kind: ContentKind) {
   return format === "HTML" ? sanitizeBoardHtml(value, kind) : `<p>${escapeText(value).replace(/\r\n?|\n/g, "<br />")}</p>`;
+}
+export function renderBoardHtml(value: string, format: ContentFormat | undefined, kind: ContentKind) {
+  if (kind !== "post" || format !== "HTML") return toBoardHtml(value, format, kind);
+  // The sanitizer emits only bare table tags; the scroll wrapper is trusted markup, not a user attribute.
+  return sanitize(value, kind, true).replaceAll("<table>", '<div class="board-table-scroll" tabindex="0"><table>')
+    .replaceAll("</table>", "</table></div>");
 }
 export function boardPreview(value: string, format?: ContentFormat) {
   if (format !== "HTML") return value;

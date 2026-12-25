@@ -5,19 +5,21 @@ import { Alert, Button, Card, Checkbox, Input } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import CommonModal from "@/shared/ui/components/common/CommonModal";
 import { useAuthStore } from "@/shared/store/useAuthStore";
-import { createPost, getPost, getPosts, updatePost, type PostDetail } from "./api/boardApi";
-import { getBoardNickname, getNicknameScope, isNicknameRequired } from "./api/nicknameApi";
+import { createPost, updatePost } from "./api/boardApi";
+import type { PostDetail } from "./dto/boardDto";
+import { getNicknameScope, isNicknameRequired } from "./api/nicknameApi";
 import { LoadError, Loading, NicknameRequired } from "./BoardForms";
 import { BoardRichEditor } from "./BoardRichEditor";
 import { boardPreview, sanitizeBoardHtml, toBoardHtml } from "./boardContent";
 import { boardPath } from "./boardRoutes";
-import { useBoardViewer } from "./boardViewer";
-import { useDiscardBoardDraft } from "./useDiscardBoardDraft";
+import { useBoardEditorAccess } from "./hooks/useBoardEditorAccess";
+import { useBoardViewer, type BoardViewer } from "./hooks/useBoardViewer";
+import { useDiscardBoardDraft } from "./hooks/useDiscardBoardDraft";
 
 type Props = { locale: string; code: BoardCode; id?: number; boardName?: string };
 export default function BoardPostEditor(props: Props) {
@@ -25,14 +27,11 @@ export default function BoardPostEditor(props: Props) {
   return <EditorAccess key={`${props.code}:${props.id}:${viewer.scope}`} {...props} viewer={viewer} />;
 }
 
-function EditorAccess({ locale, code, id, boardName, viewer }: Props & { viewer: ReturnType<typeof useBoardViewer> }) {
+function EditorAccess({ locale, code, id, boardName, viewer }: Props & { viewer: BoardViewer }) {
   const { t } = useTranslation(undefined, { lng: locale });
-  const { authenticated, pending, queryScope, nicknameScope } = viewer;
+  const { authenticated, pending, nicknameScope } = viewer;
   const fallback = id === undefined ? boardPath(locale, code) : boardPath(locale, code, "detail", id);
-  const policy = useQuery({ queryKey: ["board", queryScope, code, "editor-policy"], queryFn: ({ signal }) => getPosts(code, 0, signal), enabled: authenticated, gcTime: 0, retry: false });
-  const post = useQuery({ queryKey: ["board", queryScope, code, "edit", id], queryFn: ({ signal }) => getPost(code, id!, signal), enabled: authenticated && id !== undefined, gcTime: 0, retry: false });
-  const nickname = useQuery({ queryKey: ["board", queryScope, code, "editor-nickname"], queryFn: ({ signal }) => getBoardNickname(nicknameScope!, signal),
-    enabled: !!nicknameScope && id === undefined && policy.data?.canWrite === true, gcTime: 0, retry: false });
+  const { policy, post, nickname } = useBoardEditorAccess(code, id, viewer);
   const wrap = (child: React.ReactNode) => <main className="mx-auto w-full max-w-4xl space-y-3 py-4 sm:py-6">
     <h1 className="text-2xl font-bold">{t(id === undefined ? "board.newPost" : "board.editPost")}</h1>{child}
     <Link className="text-primary underline" href={fallback}>{t("board.back")}</Link>

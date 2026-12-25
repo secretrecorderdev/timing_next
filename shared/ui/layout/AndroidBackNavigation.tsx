@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getBoardBackTarget } from "@/domain/board/boardRoutes";
-import { handleBoardDraftBack } from "@/domain/board/useDiscardBoardDraft";
+import { handleBoardDraftBack } from "@/domain/board/hooks/useDiscardBoardDraft";
 
 import { handleAndroidBack } from "@/shared/lib/androidBackNavigation";
 import { closeTopmostCommonModal } from "@/shared/lib/commonModalBackStack";

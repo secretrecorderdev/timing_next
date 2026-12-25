@@ -4,8 +4,8 @@ import { CommentOutlined, DeleteOutlined, EditOutlined, LockOutlined } from "@an
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
-import type { BoardComment, PostSummary } from "./api/boardApi";
-import { boardPreview, toBoardHtml, type ContentFormat, type ContentKind } from "./boardContent";
+import type { BoardComment, PostSummary } from "./dto/boardDto";
+import { boardPreview, renderBoardHtml, type ContentFormat, type ContentKind } from "./boardContent";
 import { boardPath, isCategoryCode } from "./boardRoutes";
 import { markBoardListEntry } from "./boardListNavigation";
 
@@ -16,7 +16,7 @@ export function BoardDate({ createdAt, updatedAt, t }: { createdAt: string; upda
 }
 export function BoardContent({ content, format, kind }: { content: string; format?: ContentFormat; kind: ContentKind }) {
   return <div className={`board-rich-body ${kind === "post" ? "text-base" : "text-sm"}`}
-    dangerouslySetInnerHTML={{ __html: toBoardHtml(content, format, kind) }} />;
+    dangerouslySetInnerHTML={{ __html: renderBoardHtml(content, format, kind) }} />;
 }
 
 const categoryTagColor: Readonly<Record<BoardCode, string>> = {

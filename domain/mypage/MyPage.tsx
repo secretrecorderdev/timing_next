@@ -10,6 +10,7 @@ import { getTermsConsentStatus } from "@/domain/terms/api/termsApi";
 import { isNicknameReserved } from "@/domain/board/api/nicknameApi";
 import { useAuthStore } from "@/shared/store/useAuthStore";
 import CommonModal from "@/shared/ui/components/common/CommonModal";
+import AppVersionFooter from "./AppVersionFooter";
 import { getMyPageScope, getMyProfile, getMyAgreements, saveMyNickname, saveMyMarketing, withdrawMyAccount, type Marketing } from "./myPageApi";
 
 export default function MyPage({ locale }: { locale: string }) {
@@ -20,6 +21,7 @@ export default function MyPage({ locale }: { locale: string }) {
     <h1 className="text-2xl font-bold">{t("mypage.title")}</h1>
     {scope ? <Account key={scope} scope={scope} locale={locale} /> : status === "checking" || status === "signingOut" ? <Spin /> :
       <Alert type="info" title={t("mypage.loginRequired")} action={<Link href={`/${locale}/login`}>{t("board.login")}</Link>} />}
+    <AppVersionFooter label={t("mypage.appVersion")} />
   </main>;
 }
 

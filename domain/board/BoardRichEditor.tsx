@@ -1,14 +1,16 @@
 "use client";
 
 import { Alert, Button, Select, theme } from "antd";
+import { PictureOutlined } from "@ant-design/icons";
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
-import { isBoardHttpUrl, isBoardImageAllowed, sanitizeBoardHtml, type ContentKind } from "./boardContent";
+import { isBoardHttpUrl, sanitizeBoardHtml, type ContentKind } from "./boardContent";
+import { captureBoardImageTarget, insertBoardImages } from "./boardEditorImages";
 
 const sizes = [14, 16, 18, 20, 24, 28, 32].map((size) => ({ value: `${size}px`, label: size }));
 export function BoardRichEditor({ t, initial = "", kind, disabled, onChange }: {
@@ -16,6 +18,22 @@ export function BoardRichEditor({ t, initial = "", kind, disabled, onChange }: {
   onChange: (html: string, hasContent: boolean) => void;
 }) {
   const [imageError, setImageError] = useState(false);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const pickerTarget = useRef<{ editor: Editor; selection: ReturnType<typeof captureBoardImageTarget> } | null>(null);
+  const readingImages = useRef(false);
+
+  async function addImages(targetEditor: Editor, target: ReturnType<typeof captureBoardImageTarget>, files: File[]) {
+    if (readingImages.current) return;
+    readingImages.current = true;
+    setImageError(false);
+    try {
+      const inserted = await insertBoardImages(targetEditor, target, files);
+      if (!inserted && !targetEditor.isDestroyed) setImageError(true);
+    } finally {
+      readingImages.current = false;
+    }
+  }
+
   const { token } = theme.useToken();
   const colors = [token.colorText, token.colorError, token.colorWarning, token.colorSuccess, token.colorInfo, token.purple];
   const editor = useEditor({
@@ -31,19 +49,13 @@ export function BoardRichEditor({ t, initial = "", kind, disabled, onChange }: {
       transformPastedHTML: (html) => sanitizeBoardHtml(html, kind),
       attributes: { role: "textbox", "aria-multiline": "true", "aria-label": t("board.content"), class: `board-rich-body outline-none p-3 ${kind === "post" ? "min-h-56" : "min-h-20"}` },
       handlePaste: (_view, event) => {
-        const item = Array.from(event.clipboardData?.items ?? []).find((item) => item.kind === "file" && item.type.startsWith("image/"));
-        if (!item) return false;
-        const file = item.getAsFile();
-        if (!file || !isBoardImageAllowed(file)) { setImageError(true); return true; }
-        setImageError(false);
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (editor && !editor.isDestroyed && editor.isEditable && typeof reader.result === "string") {
-            editor.chain().focus().setImage({ src: reader.result }).run();
-          }
-        };
-        reader.onerror = () => setImageError(true);
-        reader.readAsDataURL(file);
+        const items = Array.from(event.clipboardData?.items ?? []).filter((item) => item.kind === "file" && item.type.startsWith("image/"));
+        if (!items.length) return false;
+        const files = items.map((item) => item.getAsFile()).filter((file): file is File => file !== null);
+        if (editor && !editor.isDestroyed && editor.isEditable) {
+          if (files.length !== items.length) setImageError(true);
+          else void addImages(editor, captureBoardImageTarget(editor), files);
+        }
         return true;
       },
     },
@@ -77,6 +89,20 @@ export function BoardRichEditor({ t, initial = "", kind, disabled, onChange }: {
         ["strike", () => editor?.chain().focus().toggleStrike().run()],
       ] as const).map(([mark, action]) => <Button key={mark} size="small" disabled={inactive} aria-pressed={!!selection?.[mark]}
         type={selection?.[mark] ? "primary" : "default"} onMouseDown={(event) => event.preventDefault()} onClick={action}>{t(`board.${mark}`)}</Button>)}
+      <Button size="small" htmlType="button" icon={<PictureOutlined />} className="min-h-9 min-w-9" disabled={inactive}
+        aria-label={t("board.insertImage")} title={t("board.insertImage")} onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          if (!editor || !imageInput.current || !editor.isEditable || readingImages.current) return;
+          pickerTarget.current = { editor, selection: captureBoardImageTarget(editor) };
+          imageInput.current.click();
+        }} />
+      <input ref={imageInput} type="file" accept="image/*" multiple hidden disabled={inactive} onChange={(event) => {
+        const files = Array.from(event.currentTarget.files ?? []);
+        event.currentTarget.value = "";
+        const target = pickerTarget.current;
+        pickerTarget.current = null;
+        if (target && target.editor === editor && files.length) void addImages(target.editor, target.selection, files);
+      }} />
     </div>
     <div className={`rounded-md border border-(--ant-color-border) focus-within:border-primary ${kind === "post" ? "min-h-56" : "min-h-20"}`}>
       <EditorContent editor={editor} />

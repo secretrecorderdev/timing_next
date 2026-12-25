@@ -3,7 +3,8 @@
 import { useId, useEffect, useRef, useState } from "react";
 import { Alert, Button, Input } from "antd";
 import type { TFunction } from "i18next";
-import { getNicknameScope, isNicknameReserved, saveBoardNickname, type BoardNickname } from "./api/nicknameApi";
+import { getNicknameScope, isNicknameReserved, saveBoardNickname } from "./api/nicknameApi";
+import type { BoardNickname } from "./dto/boardNicknameDto";
 import { useAuthStore } from "@/shared/store/useAuthStore";
 
 export default function BoardNicknameChooser({ scope, profile, t, onSaved, onLater }: {

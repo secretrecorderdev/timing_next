@@ -26,7 +26,7 @@ test("built Next renders public board lists and detail/comments in initial HTML 
     const data = path === "/boards" ? boards
       : path.startsWith("/boards/free/posts/42") && request.headers.authorization ? { ...summary, title: privilegedOnly, content: privilegedOnly }
       : boards.some(({ boardCode }) => path === `/boards/${boardCode}/posts?page=0&size=20`) ? { items: path.includes("/free/") || path.includes("/all/") ? [summary, request.headers.authorization ? { ...masked, masked: false, title: privilegedOnly, contentPreview: privilegedOnly } : masked] : [summary], hasNext: true, canWrite: false, canPin: false }
-      : path === "/boards/free/posts/41" ? { ...summary, contentFormat: "HTML", content: '<p><strong>SSR fixture body</strong></p>', canEdit: false, canInteract: false, liked: false }
+      : path === "/boards/free/posts/41" ? { ...summary, contentFormat: "HTML", content: '<p><strong>SSR fixture body</strong></p><table><thead><tr><th>Holding</th></tr></thead><tbody><tr><td>Fixture stock</td></tr></tbody></table>', canEdit: false, canInteract: false, liked: false }
       : path === "/boards/free/posts/41/comments" ? [{ commentId: 8, parentCommentId: null, authorNickname: "Fixture critic", contentFormat: "TEXT", content: "SSR fixture <strong>legacy</strong>", createdAt: summary.createdAt, canEdit: false, deleted: false }]
       : undefined;
     response.writeHead(data ? 200 : 404, { "Content-Type": "application/json" }).end(JSON.stringify({ code: data ? "SUCCESS" : "NOT_FOUND", data }));
@@ -54,12 +54,13 @@ test("built Next renders public board lists and detail/comments in initial HTML 
     const html = (await list.text()).split("<script>self.__next_f")[0];
     assert.match(html, /<h1[^>]*>Fixture board free<\/h1>/);
     assert.match(html, new RegExp(`href="/${locale}/board/detail/free/41"`));
-    assert.match(html, /<h2[^>]*>SSR fixture post<\/h2>/);
+    assert.match(html, /<h2[^>]*><span[^>]*>SSR fixture post<\/span><\/h2>/);
     assert.match(html, new RegExp(more));
     const detail = await get(`/${locale}/board/detail/free/41`);
     assert.equal(detail.status, 200);
     const markup = (await detail.text()).split("<script>self.__next_f")[0];
     assert.match(markup, /<strong>SSR fixture body<\/strong>/);
+    assert.match(markup, /<div class="board-table-scroll" tabindex="0"><table><thead><tr><th>Holding<\/th><\/tr><\/thead><tbody><tr><td>Fixture stock<\/td><\/tr><\/tbody><\/table><\/div>/);
     assert.match(markup, /ant-tag-solid[^>]*background-color:#8C76BD;color:#FFFFFF[^>]*>Fixture board free<\/span>/);
     assert.match(markup, /<h1[^>]*text-\(--foreground\)[^>]*hover:text-primary[^>]*>SSR fixture post<\/h1>/);
     assert.match(markup, /SSR fixture &lt;strong&gt;legacy&lt;\/strong&gt;/);

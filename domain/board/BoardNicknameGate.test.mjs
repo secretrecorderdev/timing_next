@@ -5,10 +5,6 @@ import vm from "node:vm";
 import ts from "typescript";
 
 function mount(getBoardNickname, canWrite = true, { authenticated = true, code = "free", pending = false } = {}) {
-  const file = new URL("./BoardList.tsx", import.meta.url);
-  const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  });
   const calls = [];
   const states = [];
   const refs = [];
@@ -32,17 +28,26 @@ function mount(getBoardNickname, canWrite = true, { authenticated = true, code =
     "react-i18next": { useTranslation: () => ({ t: (key) => key }) },
     "./boardRoutes": { boardPath: (locale, code, screen) => `/${locale}/board/${screen}/${code}` },
     "@/shared/store/useAuthStore": { useAuthStore: { getState: () => ({ scope }) } },
-    "./api/nicknameApi": { getNicknameScope: (state) => state.scope, getBoardNickname: (...args) => { calls.push(args); return getBoardNickname(...args); } },
+    "../api/nicknameApi": { getNicknameScope: (state) => state.scope, getBoardNickname: (...args) => { calls.push(args); return getBoardNickname(...args); } },
     "./BoardForms": { NicknameRequired: "NicknameRequired" },
     "@/shared/ui/components/common/CommonModal": { default: "CommonModal" },
   };
-  const context = { exports: {}, AbortController, require: (id) => modules[id] ?? {} };
-  vm.runInNewContext(outputText, context);
+  function load(path) {
+    const file = new URL(path, import.meta.url);
+    const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+    });
+    const context = { exports: {}, AbortController, require: (id) => modules[id] ?? {} };
+    vm.runInNewContext(outputText, context);
+    return context.exports;
+  }
+  modules["./hooks/useBoardList"] = load("./hooks/useBoardList.ts");
+  const { BoardCategory } = load("./BoardList.tsx");
   function find(predicate) {
     index = 0;
     const walk = (node) => Array.isArray(node) ? node.map(walk).find(Boolean)
       : node && typeof node === "object" ? (predicate(node) ? node : walk(node.props.children) ?? walk(node.props.description)) : undefined;
-    return walk(context.exports.BoardCategory(props));
+    return walk(BoardCategory(props));
   }
   return { calls, routes, find, click: () => find((node) => node.props.children === "board.newPost").props.onClick(), switchAccount: () => { scope = "other"; } };
 }

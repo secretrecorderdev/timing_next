@@ -1,9 +1,8 @@
 import type { BoardCode } from "../boardRoutes";
 import "server-only";
 import { cache } from "react";
-import type { Board, BoardComment, PostDetail, PostPage } from "./boardApi";
-
-export type PublicBoardRead<T> = { data: T; status?: never } | { data?: never; status: number };
+import type { Board, BoardComment, PostDetail, PostPage, PublicBoardRead } from "../dto/boardDto";
+import { BOARD_API_ROOT, BOARD_PAGE_SIZE, boardCommentsPath, boardPostPath, boardPostsPath } from "./boardEndpoints";
 
 const serverRead = async <T>(path: string): Promise<PublicBoardRead<T>> => {
   const base = process.env.TIMING_NODE_API_BASE_URL ?? "http://127.0.0.1:8082";
@@ -21,8 +20,7 @@ const serverRead = async <T>(path: string): Promise<PublicBoardRead<T>> => {
   }
 };
 
-const posts = (code: BoardCode) => `/boards/${encodeURIComponent(code)}/posts`;
-export const readBoardTabs = cache(() => serverRead<Board[]>("/boards"));
-export const readBoardFirstPage = (code: BoardCode) => serverRead<PostPage>(`${posts(code)}?page=0&size=20`);
-export const readBoardDetail = (code: BoardCode, id: number) => serverRead<PostDetail>(`${posts(code)}/${id}`);
-export const readBoardComments = (code: BoardCode, id: number) => serverRead<BoardComment[]>(`${posts(code)}/${id}/comments`);
+export const readBoardTabs = cache(() => serverRead<Board[]>(BOARD_API_ROOT));
+export const readBoardFirstPage = (code: BoardCode) => serverRead<PostPage>(`${boardPostsPath(code)}?page=0&size=${BOARD_PAGE_SIZE}`);
+export const readBoardDetail = (code: BoardCode, id: number) => serverRead<PostDetail>(boardPostPath(code, id));
+export const readBoardComments = (code: BoardCode, id: number) => serverRead<BoardComment[]>(boardCommentsPath(code, id));

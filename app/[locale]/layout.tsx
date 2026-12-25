@@ -22,7 +22,7 @@ import GoogleNicknameOffer from "@/domain/board/GoogleNicknameOffer";
 import { themeColorCssVariables } from "@/shared/ui/themeTokens";
 
 // import { TabItem } from "@/ui/components/HorizontalTab/HorizontalTab.types";
-export const metadata: Metadata = baseMetadata;
+export const metadata: Metadata = { ...baseMetadata, manifest: "/timing.webmanifest" };
 
 export default async function RootLayout({
   children,

@@ -13,6 +13,21 @@
 .board-rich-body h2 { font-size: 1.25em; }
 .board-rich-body a { color: var(--app-color-primary-active); text-decoration: underline; }
 .board-rich-body img { max-inline-size: 100%; block-size: auto; }
+.board-rich-body .board-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.board-rich-body .board-table-scroll > table {
+  inline-size: 100%;
+  min-inline-size: 24rem;
+  border-collapse: collapse;
+}
+.board-rich-body .board-table-scroll :is(th, td) {
+  border: 1px solid var(--ant-color-border);
+  padding: .375rem .625rem;
+  text-align: start;
+}
+.board-rich-body .board-table-scroll th { background: var(--ant-color-fill-quaternary); }
 .board-rich-body p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--ant-color-text-placeholder);

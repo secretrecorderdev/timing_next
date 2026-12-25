@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthStore } from "@/shared/store/useAuthStore";
-import { getNicknameScope } from "./api/nicknameApi";
+import { getNicknameScope } from "../api/nicknameApi";
 
 export function useBoardViewer() {
   const status = useAuthStore((state) => state.status);
@@ -11,3 +11,5 @@ export function useBoardViewer() {
   const pending = status === "checking" || status === "signingOut";
   return { authenticated, pending, nicknameScope, scope: JSON.stringify([status, version, nicknameScope]), queryScope: authenticated ? JSON.stringify([version, nicknameScope]) : "public" };
 }
+
+export type BoardViewer = ReturnType<typeof useBoardViewer>;

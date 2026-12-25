@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import type { Board } from "./api/boardApi";
+import type { Board } from "./dto/boardDto";
 import { boardPath, isBoardCode } from "./boardRoutes";
 import { LoadError } from "./BoardForms";
 

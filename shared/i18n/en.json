@@ -4,7 +4,8 @@
     "submit": "Submit"
   },
   "notification": {
-    "appShortcut": "Get the app"
+    "openApp": "Open app",
+    "goToAppStore": "Go to app store"
   },
   "board": {
     "title": "Board",
@@ -34,7 +35,8 @@
     "italic": "Italic",
     "underline": "Underline",
     "strike": "Strikethrough",
-    "imageError": "Paste a supported image no larger than 3 MiB.",
+    "insertImage": "Insert images",
+    "imageError": "Could not insert images. Use PNG, JPEG, GIF, WebP, or AVIF: up to 4 images, 3 MiB each and 6 MiB total.",
     "share": "Share",
     "copied": "Link copied.",
     "shareError": "Couldn't share this link.",
@@ -114,6 +116,7 @@
     "logoutError": "Signed out of this browser, but we couldn't end the server session."
   },
   "mypage": {
+    "appVersion": "App version",
     "title": "My page",
     "profile": "Profile",
     "email": "Email",

@@ -2,8 +2,9 @@
 
 import { Button } from "antd";
 import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GOOGLE_PLAY_URL, type NotificationRuntime } from "@/shared/lib/notificationRuntime";
+import { GOOGLE_PLAY_URL, isTimingAndroidInstalled, OPEN_TIMING_ANDROID_APP_URL, type NotificationRuntime } from "@/shared/lib/notificationRuntime";
 import CommonModal from "@/shared/ui/components/common/CommonModal";
 import { Text } from "@/shared/ui/primitives/text/Text";
 
@@ -13,6 +14,20 @@ interface NotificationPlatformModalProps {
   onClose: () => void;
 }
 
+function OpenAndroidAppButton({ label }: { label: string }) {
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void isTimingAndroidInstalled(window.navigator).then((result) => {
+      if (active) setInstalled(result);
+    });
+    return () => { active = false; };
+  }, []);
+
+  return installed ? <Button type="primary" href={OPEN_TIMING_ANDROID_APP_URL}>{label}</Button> : null;
+}
+
 export default function NotificationPlatformModal({
   open,
   runtime,
@@ -20,7 +35,7 @@ export default function NotificationPlatformModal({
 }: NotificationPlatformModalProps) {
   const { locale } = useParams<{ locale: string }>();
   const { t } = useTranslation(undefined, { lng: locale === "en" ? "en" : "ko" });
-  const showAppShortcut = runtime !== null && runtime !== "IOS_APP";
+  const showAppStore = runtime !== null && runtime !== "IOS_APP";
 
   return (
     <CommonModal
@@ -41,10 +56,13 @@ export default function NotificationPlatformModal({
           </Text>
         )}
 
-        {showAppShortcut ? (
-          <Button type="primary" href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer">
-            {t("notification.appShortcut")}
-          </Button>
+        {showAppStore ? (
+          <div className="flex flex-wrap gap-2">
+            {open && runtime === "ANDROID_WEB" ? <OpenAndroidAppButton label={t("notification.openApp")} /> : null}
+            <Button href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer">
+              {t("notification.goToAppStore")}
+            </Button>
+          </div>
         ) : null}
       </div>
     </CommonModal>
