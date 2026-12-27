@@ -2,26 +2,25 @@ import type { Metadata } from "next";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 
 import "@/app/globals.css";
-import { LanguageProvider } from "@/shared/context/LanguageContext";
-import { QueryProvider } from "@/shared/providers/QueryProvider";
-import { TimingAntdProvider } from "@/shared/providers/TimingAntdProvider";
+import { LanguageProviderClient } from "@/shared/providers/LanguageProviderClient";
+import { QueryProviderClient } from "@/shared/providers/QueryProviderClient";
+import { TimingAntdProviderClient } from "@/shared/providers/TimingAntdProviderClient";
 import { baseMetadata } from "@/shared/lib/metadata";
-import NavBar from "@/shared/ui/layout/NavBar";
-import AndroidBackNavigation from "@/shared/ui/layout/AndroidBackNavigation";
-import AndroidNotificationControls from "@/shared/ui/layout/AndroidNotificationControls";
-import GlobalLoading from "@/shared/ui/feedback/GlobalLoading";
-import GlobalToast from "@/shared/ui/feedback/GlobalToast";
-import GlobalNotification from "@/shared/ui/feedback/GlobalNotification";
-import SignalInboxModal from "@/shared/ui/feedback/SignalInboxModal";
-import { TimingTradeItemsBootstrap } from "@/shared/bootstrap/TimingTradeItemsBootstrap";
-import GuestAccessBootstrap from "@/shared/bootstrap/GuestAccessBootstrap";
-import WebAuthBootstrap from "@/shared/bootstrap/WebAuthBootstrap";
-import { UiPreferencesBootstrap } from "@/shared/bootstrap/UiPreferencesBootstrap";
-import TermsConsentGate from "@/domain/terms/components/TermsConsentGate";
-import GoogleNicknameOffer from "@/domain/board/GoogleNicknameOffer";
+import NavBarClient from "@/app/[locale]/_layout/NavBarClient";
+import AndroidBackNavigationClient from "@/app/[locale]/_layout/AndroidBackNavigationClient";
+import AndroidNotificationControlsClient from "./_layout/AndroidNotificationControlsClient";
+import GlobalLoadingClient from "@/shared/ui/feedback/GlobalLoadingClient";
+import GlobalToastClient from "@/shared/ui/feedback/GlobalToastClient";
+import GlobalNotificationClient from "@/shared/ui/feedback/GlobalNotificationClient";
+import SignalInboxModalClient from "@/shared/ui/feedback/SignalInboxModalClient";
+import { TimingTradeItemsBootstrapClient } from "@/domains/timing/ui/polling/TimingTradeItemsBootstrapClient";
+import GuestAuthBootstrapClient from "@/domains/auth/ui/session/GuestAuthBootstrapClient";
+import WebAuthBootstrapClient from "@/domains/auth/ui/session/WebAuthBootstrapClient";
+import { UiPreferencesBootstrapClient } from "@/shared/bootstrap/UiPreferencesBootstrapClient";
+import TermsConsentGateClient from "@/domains/terms/ui/consent/TermsConsentGateClient";
+import GoogleNicknameOfferClient from "@/domains/board/ui/nickname/GoogleNicknameOfferClient";
 import { themeColorCssVariables } from "@/shared/ui/themeTokens";
 
-// import { TabItem } from "@/ui/components/HorizontalTab/HorizontalTab.types";
 export const metadata: Metadata = { ...baseMetadata, manifest: "/timing.webmanifest" };
 
 export default async function RootLayout({
@@ -43,30 +42,30 @@ export default async function RootLayout({
         className="mx-auto min-h-screen max-w-screen-lg overflow-x-hidden px-3 pb-20 antialiased sm:px-4 sm:pb-24"
       >
         <AntdRegistry>
-          <TimingAntdProvider locale={locale}>
-            <QueryProvider>
-              <UiPreferencesBootstrap />
-              <GlobalLoading />
-              <GlobalToast />
-              <LanguageProvider>
-                <WebAuthBootstrap />
-                <GuestAccessBootstrap />
-                <AndroidBackNavigation />
-                <TermsConsentGate locale={locale}>
-                  <GoogleNicknameOffer locale={locale} />
-                  <TimingTradeItemsBootstrap />
-                  <GlobalNotification />
-                  <SignalInboxModal />
-                  <AndroidNotificationControls />
-                  <NavBar />
+          <TimingAntdProviderClient locale={locale}>
+            <QueryProviderClient>
+              <UiPreferencesBootstrapClient />
+              <GlobalLoadingClient />
+              <GlobalToastClient />
+              <LanguageProviderClient>
+                <WebAuthBootstrapClient />
+                <GuestAuthBootstrapClient />
+                <AndroidBackNavigationClient />
+                <TermsConsentGateClient locale={locale}>
+                  <GoogleNicknameOfferClient locale={locale} />
+                  <TimingTradeItemsBootstrapClient />
+                  <GlobalNotificationClient />
+                  <SignalInboxModalClient />
+                  <AndroidNotificationControlsClient />
+                  <NavBarClient />
                   {/* <HorizontalTab
                     tabs={tabs}
                   /> */}
                   {children}
-                </TermsConsentGate>
-              </LanguageProvider>
-            </QueryProvider>
-          </TimingAntdProvider>
+                </TermsConsentGateClient>
+              </LanguageProviderClient>
+            </QueryProviderClient>
+          </TimingAntdProviderClient>
         </AntdRegistry>
       </body>
     </html>

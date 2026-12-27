@@ -1,0 +1,69 @@
+import { apiRequest } from "@/shared/api/axiosRequest";
+import type { AuthenticatedUserResponse, GuestLoginResult } from "@/shared/types/authSession";
+import type { GoogleLoginRequest, GoogleLoginResult, GuestAccessLogRequest, GuestLoginRequest } from "../types/authRequest";
+
+interface ApiResponse<T> {
+  code: string;
+  message: string;
+  data: T;
+}
+
+export async function loginWithGoogle(request: GoogleLoginRequest): Promise<GoogleLoginResult> {
+  console.log("[jang][authApi] POST /auth/google request", {
+    hasIdToken: Boolean(request.idToken),
+    idTokenLength: request.idToken?.length ?? 0,
+  });
+
+  const response = await apiRequest<ApiResponse<GoogleLoginResult>, GoogleLoginRequest>("/auth/google", {
+    method: "POST",
+    body: request,
+  });
+
+  console.log("[jang][authApi] POST /auth/google response", {
+    code: response.code,
+    hasUser: Boolean(response.data?.user),
+    hasToken: Boolean(response.data?.token?.accessToken),
+    expiresIn: response.data?.token?.expiresIn,
+    refreshTokenExpiresIn: response.data?.token?.refreshTokenExpiresIn,
+    userId: response.data?.user?.userId,
+  });
+
+  return response.data;
+}
+
+export async function getAuthMe(): Promise<AuthenticatedUserResponse> {
+  const response = await apiRequest<ApiResponse<AuthenticatedUserResponse>>("/auth/me", {
+    method: "GET",
+    skipAuthRefresh: true,
+    timeout: 10_000,
+  });
+  const identity = response.data;
+  if (response.code !== "SUCCESS" || !Number.isSafeInteger(identity?.userId)
+    || typeof identity.userUuid !== "string" || typeof identity.provider !== "string") {
+    throw new Error("Invalid user verification response");
+  }
+  return identity;
+}
+
+export async function loginAsGuest(request: GuestLoginRequest): Promise<GuestLoginResult> {
+  const response = await apiRequest<ApiResponse<GuestLoginResult>, GuestLoginRequest>("/auth/guest", {
+    method: "POST",
+    body: request,
+  });
+
+  return response.data;
+}
+
+export async function logGuestAccess(request: GuestAccessLogRequest): Promise<void> {
+  console.log("[jang][authApi] POST /auth/guest-access request", request);
+
+  await apiRequest<ApiResponse<null>, GuestAccessLogRequest>("/auth/guest-access", {
+    method: "POST",
+    body: request,
+  });
+
+  console.log("[jang][authApi] POST /auth/guest-access success", {
+    deviceId: request.deviceId,
+    targetPath: request.targetPath,
+  });
+}

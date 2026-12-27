@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { GuestLoginResult } from "@/domain/auth/api/authApi";
+import type { GuestLoginResult } from "@/shared/types/authSession";
 import type { GuestPlatform } from "@/shared/lib/guestInstallation";
 
 interface GuestState {

@@ -1,8 +1,8 @@
 const config = {
   content: [
-    "./ui/**/*.{js,ts,jsx,tsx,mdx}",
+    "./domains/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./lib/**/*.{js,ts,jsx,tsx,mdx}",
+    "./shared/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   safelist: [
     {

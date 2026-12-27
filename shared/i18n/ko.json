@@ -123,6 +123,7 @@
     "provider": "로그인 방식",
     "memberType": "회원 유형",
     "member": "일반 회원",
+    "admin": "관리자",
     "joined": "가입일",
     "nickname": "닉네임",
     "nicknameReserved": "사용할 수 없는 단어가 포함된 닉네임입니다.",

@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { AuthenticatedUserResponse, AuthToken, AuthUser } from "@/domain/auth/api/authApi";
+import type { AuthenticatedUserResponse, AuthToken, AuthUser } from "@/shared/types/authSession";
 
 interface LoginMeta {
   newUser: boolean;

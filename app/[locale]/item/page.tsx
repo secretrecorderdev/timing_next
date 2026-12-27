@@ -1,4 +1,4 @@
-import ItemsPageClient from "@/domain/items/ItemsPageClient";
+import ItemsPageClient from "@/domains/stock/ui/list/ItemsPageClient";
 
 export default function Item() {
   return <ItemsPageClient />;

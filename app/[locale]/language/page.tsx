@@ -1,5 +1,4 @@
-
-import LanguagePageClient from '@/domain/language/components/LanguagePageClient';
+import LanguagePageClient from "@/domains/language/ui/settings/LanguagePageClient";
 
 export default function Language() {
   return <LanguagePageClient />;

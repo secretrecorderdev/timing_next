@@ -10,8 +10,8 @@ const require = createRequire(import.meta.url);
 const files = {
   "@/shared/store/useAuthStore": "../store/useAuthStore.ts",
   "@/shared/api/axiosRequest": "./axiosRequest.ts",
-  "@/domain/auth/api/authApi": "../../domain/auth/api/authApi.ts",
-  "@/domain/auth/services/webAuthSession": "../../domain/auth/services/webAuthSession.ts",
+  "@/domains/auth/api/authApi": "../../domains/auth/api/authApi.ts",
+  "@/domains/auth/services/webAuthSession": "../../domains/auth/services/webAuthSession.ts",
 };
 const profile = { userId: 1, userUuid: "test-user", provider: "google", nickName: "Test User" };
 const meta = { newUser: false, newConnection: true };
@@ -76,7 +76,7 @@ test("migrates persisted tokens and does not persist a new access token", () => 
 
 test("restores from cookie before reading /me, and mismatched cached profile is discarded", async () => {
   const { store, respond, load } = setup(seed());
-  const { restoreWebSession } = load("@/domain/auth/services/webAuthSession");
+  const { restoreWebSession } = load("@/domains/auth/services/webAuthSession");
   const calls = [];
   respond(async (c) => {
     calls.push(c.url);
@@ -147,7 +147,7 @@ for (const [status, expected] of [[401, "anonymous"], [undefined, "authenticated
 
 test("local logout removes the auth cache and suppresses restoration even if revocation is unavailable", async () => {
   const { rows, store, respond, load } = setup(seed());
-  const { logoutWebSession } = load("@/domain/auth/services/webAuthSession");
+  const { logoutWebSession } = load("@/domains/auth/services/webAuthSession");
   store.getState().setLogin(profile, token("old"), meta);
   respond(async (c) => {
     assert.equal(c.url, "/auth/logout");
@@ -159,13 +159,13 @@ test("local logout removes the auth cache and suppresses restoration even if rev
   assert.equal(store.getState().status, "anonymous");
   assert.equal(rows.has("timing-auth"), false);
   const again = setup(rows);
-  await again.load("@/domain/auth/services/webAuthSession").restoreWebSession();
+  await again.load("@/domains/auth/services/webAuthSession").restoreWebSession();
   assert.equal(again.store.getState().status, "anonymous");
 });
 
 test("missing cookie resolves to guest; transient startup failure stays retryable", async () => {
   const { store, respond, load } = setup(seed());
-  const { restoreWebSession } = load("@/domain/auth/services/webAuthSession");
+  const { restoreWebSession } = load("@/domains/auth/services/webAuthSession");
   respond(async (c) => { assert.equal(c.url, "/auth/refresh"); throw failed(c, 503); });
   await restoreWebSession();
   assert.equal(store.getState().status, "unavailable");
@@ -194,7 +194,7 @@ test("logout waits for pending rotation without adopting its token", async () =>
   const { store, respond, load } = setup();
   store.getState().setLogin(profile, token("old"), meta);
   const { refreshAccessToken } = load("@/shared/api/axiosRequest");
-  const { logoutWebSession } = load("@/domain/auth/services/webAuthSession");
+  const { logoutWebSession } = load("@/domains/auth/services/webAuthSession");
   const calls = [];
   let finish;
   const rotation = new Promise((resolve) => { finish = resolve; });

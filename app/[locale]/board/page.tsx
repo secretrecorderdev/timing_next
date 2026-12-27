@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { readBoardTabs } from "@/domain/board/api/boardServer";
-import { boardPath, isBoardCode } from "@/domain/board/boardRoutes";
+import { readBoardTabs } from "@/domains/board/api/boardServer";
+import { boardPath, isBoardCode } from "@/domains/board/utils/boardRoutes";
 
 export default async function BoardPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

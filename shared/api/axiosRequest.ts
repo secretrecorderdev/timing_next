@@ -1,5 +1,5 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig, type Method } from "axios";
-import type { AuthToken } from "@/domain/auth/api/authApi";
+import type { AuthToken } from "@/shared/types/authSession";
 import { isSessionRestoreSuppressed, useAuthStore } from "@/shared/store/useAuthStore";
 
 export interface ApiRequestOptions<TBody = unknown>

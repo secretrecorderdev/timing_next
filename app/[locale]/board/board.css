@@ -13,6 +13,12 @@
 .board-rich-body h2 { font-size: 1.25em; }
 .board-rich-body a { color: var(--app-color-primary-active); text-decoration: underline; }
 .board-rich-body img { max-inline-size: 100%; block-size: auto; }
+.board-rich-body--comment img {
+  max-inline-size: min(100%, 20rem);
+  max-block-size: 15rem;
+  inline-size: auto;
+  object-fit: contain;
+}
 .board-rich-body .board-table-scroll {
   max-inline-size: 100%;
   overflow-x: auto;
@@ -28,6 +34,31 @@
   text-align: start;
 }
 .board-rich-body .board-table-scroll th { background: var(--ant-color-fill-quaternary); }
+.board-rich-body .board-table-scroll--holdings > table {
+  min-inline-size: 0;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.board-rich-body .board-table-scroll--holdings > table > :is(thead, tbody) > tr > :is(th, td) {
+  white-space: nowrap;
+}
+.board-rich-body .board-table-scroll--holdings > table > :is(thead, tbody) > tr > :first-child {
+  /* Let the name column take the remaining space without sizing to long names. */
+  inline-size: 100%;
+  min-inline-size: 6rem;
+  max-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board-rich-body .board-table-scroll--holdings > table > :is(thead, tbody) > tr > :not(:first-child) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+@media (width < 640px) {
+  .board-rich-body .board-table-scroll--holdings > table { font-size: .8125rem; }
+  .board-rich-body .board-table-scroll--holdings > table > :is(thead, tbody) > tr > :is(th, td) { padding: .25rem; }
+  .board-rich-body .board-table-scroll--holdings > table > :is(thead, tbody) > tr > :first-child { min-inline-size: 4.5rem; }
+}
 .board-rich-body p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--ant-color-text-placeholder);

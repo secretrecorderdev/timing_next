@@ -123,6 +123,7 @@
     "provider": "Sign-in method",
     "memberType": "Member type",
     "member": "Member",
+    "admin": "Administrator",
     "joined": "Joined",
     "nickname": "Nickname",
     "nicknameReserved": "This nickname contains a reserved word.",

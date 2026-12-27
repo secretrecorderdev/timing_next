@@ -1,5 +1,5 @@
-import LoginPageClient from "@/domain/auth/components/LoginPageClient";
+import LoginPageClient from "@/domains/auth/ui/login/LoginPageClient";
 
-export default function LoginPage() {
+export default function Login() {
   return <LoginPageClient />;
 }

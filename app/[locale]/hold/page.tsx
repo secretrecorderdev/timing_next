@@ -1,6 +1,5 @@
-// import TimingPageClient from "@/app/[locale]/timing/TimingPageClient";
-import HoldingPageClient from "@/domain/hold/HoldingPageClient";
+import HoldingPageClient from "@/domains/hold/ui/list/HoldingPageClient";
 
-export default function Timing() {
-  return <HoldingPageClient />
+export default function Holding() {
+  return <HoldingPageClient />;
 }
