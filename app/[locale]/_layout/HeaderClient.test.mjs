@@ -5,6 +5,7 @@ import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { getPageRefreshTarget } from "../../../shared/lib/pageRefresh.ts";
+import * as boardRoutes from "../../../domains/board/utils/boardRoutes.ts";
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL("./HeaderClient.tsx", import.meta.url), "utf8");
@@ -20,11 +21,13 @@ function getNodes(tree) {
 for (const [path, visible] of [
   ["/ko/timing", true], ["/ko/hold", true], ["/ko/item/005930", true],
   ["/en/item/005930/", true], ["/ko/item", false], ["/ko/login", false], ["/ko/board", false],
+  ["/en/board/trade", false], ["/ko/board/detail/trade/41", false], ["/ko/board/edit/trade/41", false],
 ]) {
   test(`${path}의 거래 유형 필터 표시 범위`, () => {
     let cycled = false;
     const noop = () => null;
     let toggled = false;
+    let refresh;
     const state = { status: "authenticated", user: { nickName: "토버" }, tradeTypeFilter: "short", viewMode: "detailed", cycleTradeTypeFilter: () => { cycled = true; }, toggleViewMode: () => { toggled = true; } };
     let storedNickname = "토버";
     const useStore = (select) => select ? select(state) : {};
@@ -36,7 +39,11 @@ for (const [path, visible] of [
         if (id === "next/navigation") return { usePathname: () => path };
         if (id === "antd") return { Avatar: "Avatar", Button: "Button", Dropdown: "Dropdown", theme: { useToken: () => ({ token: {} }) } };
         if (id === "@ant-design/icons") return new Proxy({}, { get: (_, name) => name });
-        if (id === "@tanstack/react-query") return { useQuery: ({ enabled }) => ({ data: enabled ? { nickname: storedNickname } : undefined }) };
+        if (id === "@tanstack/react-query") return {
+          useQuery: ({ enabled }) => ({ data: enabled ? { nickname: storedNickname } : undefined }),
+          useQueryClient: () => ({ refetchQueries: (filters) => { refresh = filters; } }),
+        };
+        if (id.endsWith("/boardRoutes")) return boardRoutes;
         if (id.endsWith("/nicknameApi")) return { getNicknameScope: () => "member-session", getBoardNickname: noop };
         if (id.endsWith("/pageRefresh")) return { getPageRefreshTarget };
         if (id.includes("/store/")) return new Proxy({}, { get: () => useStore });
@@ -51,6 +58,21 @@ for (const [path, visible] of [
     assert.equal(buttons.length, 5);
     const [button, iconToggle] = buttons;
     assert.equal(button.props.disabled, !visible);
+    const boardKeys = {
+      "/ko/board": [["all", "list"]],
+      "/en/board/trade": [["trade", "list"]],
+      "/ko/board/detail/trade/41": [["trade", "detail", 41], ["trade", "comments", 41]],
+    }[path];
+    const refreshButton = buttons.find((node) => node.props["aria-label"] === "새로고침");
+    assert.equal(refreshButton.props.disabled, !(boardKeys || getPageRefreshTarget(path)));
+    if (boardKeys) {
+      refreshButton.props.onClick();
+      assert.equal(refresh.type, "active");
+      const keys = [["all", "list"], ["trade", "list"], ["trade", "detail", 41], ["trade", "comments", 41],
+        ["trade", "detail", 42], ["trade", "edit", 41], ["free", "comments", 41]];
+      assert.deepEqual(keys.filter((key) => refresh.predicate({ queryKey: ["board", "public", ...key] })), boardKeys);
+      assert.equal(refresh.predicate({ queryKey: ["other", "public", ...boardKeys[0]] }), false);
+    }
     assert.equal(iconToggle.props.title, "아이콘 숨기기");
     assert.ok(buttons.every((node) => node.props.className.includes("flex-col")));
     assert.deepEqual(buttons.map((node) => getNodes(node).find((child) => child.type === "span").props.children),
@@ -86,6 +108,6 @@ for (const [path, visible] of [
       assert.equal(cycled, true);
     }
     if (!iconToggle.props.disabled) iconToggle.props.onClick();
-    assert.equal(toggled, path !== "/ko/board");
+    assert.equal(toggled, !path.includes("/board"));
   });
 }

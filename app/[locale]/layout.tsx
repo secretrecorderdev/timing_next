@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
+import { GoogleAnalytics } from "@next/third-parties/google";
 
 import "@/app/globals.css";
 import { LanguageProviderClient } from "@/shared/providers/LanguageProviderClient";
@@ -31,6 +32,8 @@ export default async function RootLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  const analyticsEnabled = process.env.NODE_ENV === "production" && gaId && /^G-[A-Z0-9]+$/.test(gaId);
 
   return (
     <html lang={locale}>
@@ -67,6 +70,7 @@ export default async function RootLayout({
             </QueryProviderClient>
           </TimingAntdProviderClient>
         </AntdRegistry>
+        {analyticsEnabled ? <GoogleAnalytics gaId={gaId} /> : null}
       </body>
     </html>
   );

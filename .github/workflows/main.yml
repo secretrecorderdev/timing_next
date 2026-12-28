@@ -8,6 +8,10 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -37,7 +41,27 @@ jobs:
           cp -r .next/static deploy/standalone/.next/static
           cp -r public deploy/standalone/public || true
           tar -czf timing-next.tar.gz -C deploy/standalone .
+      - name: Check Runner Public IP
+        id: runner_ip
+        run: |
+          IP=$(curl -4fsS https://checkip.amazonaws.com)
+          python3 -c 'import ipaddress, sys; ipaddress.IPv4Address(sys.argv[1])' "$IP"
+          echo "ip=$IP" >> "$GITHUB_OUTPUT"
 
+      - name: Allow SSH Access
+        id: allow_ssh
+        env:
+          RUNNER_IP: ${{ steps.runner_ip.outputs.ip }}
+        run: |
+          RULE_ID=$(aws ec2 authorize-security-group-ingress \
+            --group-id sg-04aeddc27724479da \
+            --protocol tcp \
+            --port 22 \
+            --cidr "$RUNNER_IP/32" \
+            --query 'SecurityGroupRules[0].SecurityGroupRuleId' \
+            --output text)
+
+          echo "rule_id=$RULE_ID" >> "$GITHUB_OUTPUT"
       - name: Copy build files to server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -69,3 +93,13 @@ jobs:
             fi
 
             pm2 save
+      - name: Revoke SSH Access
+        if: ${{ always() && steps.allow_ssh.outputs.rule_id != '' }}
+        env:
+          RULE_ID: ${{ steps.allow_ssh.outputs.rule_id }}
+        run: |
+          aws ec2 revoke-security-group-ingress \
+            --group-id sg-04aeddc27724479da \
+            --security-group-rule-ids "$RULE_ID"
+
+          echo "SSH access revoked: $RULE_ID"

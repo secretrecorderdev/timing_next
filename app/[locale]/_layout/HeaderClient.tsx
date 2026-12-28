@@ -3,12 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Avatar, Button, Dropdown, theme, type MenuProps } from "antd";
 import { BellOutlined, EyeInvisibleOutlined, EyeOutlined, FallOutlined, IdcardOutlined, LogoutOutlined, MutedOutlined, ReloadOutlined, RiseOutlined, SoundOutlined, UnorderedListOutlined, UserOutlined } from "@ant-design/icons";
 import { usePathname } from "next/navigation";
 import { logoutWebSession, restoreWebSession } from "@/domains/auth/services/webAuthSession";
 import { getBoardNickname, getNicknameScope } from "@/domains/board/api/nicknameApi";
+import { getBoardRefreshTarget } from "@/domains/board/utils/boardRoutes";
 import {
   detectNotificationRuntime,
   type NotificationRuntime,
@@ -49,6 +50,9 @@ export function HeaderClient({
   const pathname = usePathname() ?? "/ko/timing";
   const localePrefix = pathname.match(/^\/(ko|en)(?=\/|$)/)?.[0] ?? "/ko";
   const refreshTarget = getPageRefreshTarget(pathname);
+  const boardRefreshTarget = getBoardRefreshTarget(pathname);
+  const canRefresh = Boolean(refreshTarget || boardRefreshTarget);
+  const queryClient = useQueryClient();
   const isBoard = /^\/(?:ko|en)\/board(?:\/|$)/.test(pathname);
   const { showToast } = useToastStore();
   const requestRefresh = usePageRefreshStore((state) => state.requestRefresh);
@@ -131,7 +135,15 @@ export function HeaderClient({
   };
 
   const handleRefresh = () => {
-    if (refreshTarget) {
+    if (boardRefreshTarget) {
+      const { code, id } = boardRefreshTarget;
+      void queryClient.refetchQueries({
+        type: "active",
+        predicate: ({ queryKey: [domain, , category, kind, postId] }) =>
+          domain === "board" && category === code && (id === null ? kind === "list"
+            : postId === id && (kind === "detail" || kind === "comments")),
+      }, { cancelRefetch: false });
+    } else if (refreshTarget) {
       requestRefresh(refreshTarget);
     }
   };
@@ -217,8 +229,8 @@ export function HeaderClient({
           {iconsVisible ? <EyeOutlined aria-hidden="true" /> : <EyeInvisibleOutlined aria-hidden="true" />}
           <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>{iconsVisible ? "아이콘 표시" : "아이콘 숨김"}</span>
         </button>
-        <button type="button" disabled={!refreshTarget} onClick={handleRefresh} aria-label="새로고침" title="새로고침"
-          className={`${iconButton} ${iconColor(Boolean(refreshTarget))}`}>
+        <button type="button" disabled={!canRefresh} onClick={handleRefresh} aria-label="새로고침" title="새로고침"
+          className={`${iconButton} ${iconColor(canRefresh)}`}>
           <ReloadOutlined aria-hidden="true" />
           <span aria-hidden="true" className={`${iconLabel} sm:hidden`}>새로고침</span>
         </button>
