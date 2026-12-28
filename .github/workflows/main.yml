@@ -54,6 +54,7 @@ jobs:
           RUNNER_IP: ${{ steps.runner_ip.outputs.ip }}
         run: |
           RULE_ID=$(aws ec2 authorize-security-group-ingress \
+            --region ap-northeast-2 \
             --group-id sg-04aeddc27724479da \
             --protocol tcp \
             --port 22 \
