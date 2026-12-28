@@ -41,6 +41,11 @@ jobs:
           cp -r .next/static deploy/standalone/.next/static
           cp -r public deploy/standalone/public || true
           tar -czf timing-next.tar.gz -C deploy/standalone .
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::457644037122:role/GitHubActions-DeploySecurityGroupPolicy
+          aws-region: ap-northeast-2
       - name: Check Runner Public IP
         id: runner_ip
         run: |
